@@ -1,0 +1,1491 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="color-scheme" content="dark light" />
+    <title>EnvShield · Security console</title>
+    <style>:root {
+  color-scheme: dark;
+  --bg: #0c1017;
+  --rail: #10151e;
+  --panel: #141b25;
+  --panel2: #19222e;
+  --ink: #eaf0f4;
+  --muted: #a0acbc;
+  --sub: #8090a3;
+  --border: #2a3543;
+  --teal: #75e8c0;
+  --soft: #18342f;
+  --red: #ffa3a6;
+  --amber: #f0c27c;
+  --blue: #a8bdff;
+  --bw: #0c1714;
+  --shadow: 0 10px 40px #0004;
+  font-family:
+    Inter,
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    sans-serif;
+  font-synthesis: none;
+}
+html[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f4f7f7;
+  --rail: #fbfdfc;
+  --panel: white;
+  --panel2: #eff3f4;
+  --ink: #172a32;
+  --muted: #4d606d;
+  --sub: #546a79;
+  --border: #d3dddf;
+  --teal: #076a52;
+  --soft: #ddf2e9;
+  --red: #a23f4b;
+  --amber: #875c14;
+  --blue: #3a5ea1;
+  --bw: #fff;
+  --shadow: 0 8px 32px #1232;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 14px;
+}
+button,
+select,
+input,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+button,
+select,
+input,
+textarea {
+  background: var(--panel2);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+}
+button,
+select {
+  cursor: pointer;
+}
+button {
+  padding: 8px 12px;
+  font-weight: 550;
+}
+button:hover,
+select:hover {
+  border-color: var(--sub);
+}
+button:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+button.primary {
+  background: var(--teal);
+  border-color: var(--teal);
+  color: var(--bw);
+}
+button.danger {
+  color: var(--red);
+}
+button.flat {
+  padding: 5px 9px;
+  background: transparent;
+}
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid var(--teal);
+  outline-offset: 2px;
+}
+.skip {
+  position: absolute;
+  left: -1000px;
+}
+.skip:focus {
+  left: 10px;
+  top: 10px;
+  z-index: 8;
+  background: var(--panel);
+  padding: 10px;
+}
+#shell {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: 215px minmax(0, 1fr);
+}
+#rail {
+  background: var(--rail);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  z-index: 2;
+}
+.brand {
+  height: 73px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 22px;
+  font-weight: 680;
+  letter-spacing: -1.1px;
+  padding: 0 23px;
+}
+.mark {
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--teal);
+  border-radius: 9px;
+  width: 32px;
+  height: 33px;
+  font-size: 24px;
+  color: var(--teal);
+  background: var(--soft);
+  line-height: 1;
+}
+.rail-foot {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  color: var(--muted);
+  border-top: 1px solid var(--border);
+  margin: 0 15px;
+  padding: 18px 2px;
+  font-size: 12px;
+}
+.rail-foot span {
+  margin-left: auto;
+  color: var(--sub);
+  font:
+    11px ui-monospace,
+    monospace;
+}
+nav {
+  padding: 4px 11px 18px;
+  overflow: auto;
+  flex: 1;
+}
+.nav-group {
+  display: block;
+  color: var(--sub);
+  font-size: 10px;
+  letter-spacing: 1.3px;
+  text-transform: uppercase;
+  font-weight: 700;
+  margin: 24px 10px 7px;
+}
+nav button {
+  width: 100%;
+  display: flex;
+  gap: 11px;
+  align-items: center;
+  background: transparent;
+  text-align: left;
+  border: 1px solid transparent;
+  font-size: 13px;
+  color: var(--muted);
+  padding: 8px 10px;
+  font-weight: 500;
+}
+nav button svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+nav button:hover {
+  background: var(--panel2);
+  border-color: transparent;
+}
+nav button.active {
+  color: var(--teal);
+  background: var(--soft);
+  font-weight: 650;
+}
+.workspace {
+  min-width: 0;
+}
+header {
+  height: 62px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 clamp(16px, 3.8vw, 54px);
+  gap: 10px;
+}
+.crumb {
+  color: var(--muted);
+  font-size: 12px;
+}
+.crumb b {
+  color: var(--sub);
+  margin: 0 8px;
+}
+.crumb span {
+  color: var(--ink);
+}
+.header-ops,
+.actions,
+.inline,
+.filters {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.select-wrap {
+  font-size: 12px;
+  color: var(--muted);
+}
+select {
+  padding: 6px 10px;
+  margin-left: 5px;
+}
+main {
+  padding: 30px clamp(16px, 3.8vw, 54px) 16px;
+  max-width: 1650px;
+  margin: auto;
+  min-height: calc(100vh - 120px);
+}
+footer {
+  padding: 18px clamp(16px, 3.8vw, 54px);
+  display: flex;
+  gap: 10px;
+  color: var(--sub);
+  font-size: 11px;
+}
+footer span {
+  border-left: 1px solid var(--border);
+  padding-left: 10px;
+}
+.page-head,
+.panel-head,
+.rowline {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  align-items: center;
+}
+.page-head {
+  margin: 10px 0 24px;
+}
+.page-head h1 {
+  font-size: clamp(27px, 3.2vw, 43px);
+  margin: 7px 0;
+  letter-spacing: -1.6px;
+  line-height: 1.06;
+  font-weight: 620;
+}
+.lead {
+  margin: 7px 0;
+  color: var(--muted);
+  line-height: 1.5;
+}
+.flag,
+.tag {
+  border-radius: 5px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 7px;
+  font-size: 11px;
+  font-weight: 600;
+  background: var(--soft);
+  color: var(--teal);
+}
+.tag.neutral,
+.flag.neutral {
+  color: var(--muted);
+  background: var(--panel2);
+}
+.tag.bad {
+  color: var(--red);
+  background: color-mix(in srgb, var(--red) 10%, var(--panel));
+}
+.tag.warn {
+  color: var(--amber);
+  background: color-mix(in srgb, var(--amber) 10%, var(--panel));
+}
+.signal {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  background: var(--teal);
+  border-radius: 50%;
+}
+.stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+.panel,
+.metric {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  min-width: 0;
+}
+.metric {
+  padding: 16px 18px;
+}
+.metric-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.metric-top svg {
+  color: var(--sub);
+  width: 16px;
+}
+.metric strong {
+  display: block;
+  font-size: 35px;
+  font-weight: 580;
+  letter-spacing: -1.4px;
+  margin: 9px 0 3px;
+  font-variant-numeric: tabular-nums;
+}
+.metric small,
+.muted,
+.meta {
+  color: var(--muted);
+}
+.metric small {
+  font-size: 11px;
+}
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(255px, 1fr);
+  gap: 14px;
+  margin-top: 14px;
+}
+.panel {
+  padding: 20px;
+}
+.panel + .panel.single {
+  margin-top: 14px;
+}
+.panel h2,
+.panel-head h2 {
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.35px;
+  margin: 0;
+}
+.panel-head {
+  margin-bottom: 17px;
+}
+.panel-head small,
+.mono,
+code,
+pre,
+time,
+.num {
+  font-family:
+    "IBM Plex Mono", ui-monospace, SFMono-Regular, Consolas, monospace;
+}
+.panel-head small,
+.meta {
+  font-size: 11px;
+}
+.meta {
+  line-height: 1.5;
+}
+.legend {
+  display: flex;
+  gap: 12px;
+}
+.legend span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.legend i {
+  background: var(--teal);
+  width: 7px;
+  height: 7px;
+  border-radius: 2px;
+}
+.legend i.bad {
+  background: var(--red);
+}
+.plot {
+  width: 100%;
+  height: 112px;
+  display: block;
+  overflow: visible;
+}
+.axis {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 3px;
+  color: var(--sub);
+  font:
+    10px ui-monospace,
+    monospace;
+}
+.healthbody {
+  display: flex;
+  gap: 18px;
+  align-items: center;
+}
+.ring {
+  width: 100px;
+  flex: none;
+  position: relative;
+}
+.ring svg {
+  display: block;
+  width: 100%;
+  transform: rotate(-90deg);
+}
+.ring strong {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 26px;
+  font-weight: 600;
+}
+.healthbody p {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+  margin: 5px 0;
+}
+.textbtn {
+  background: none;
+  border: none;
+  color: var(--teal);
+  padding: 4px 0;
+  font-size: 12px;
+}
+.timeline-line,
+.item {
+  padding: 11px 0;
+  border-top: 1px solid var(--border);
+}
+.timeline-line {
+  display: grid;
+  grid-template-columns: 27px 1fr auto;
+  gap: 8px;
+  align-items: center;
+}
+.timeline-line .event-icon {
+  height: 25px;
+  width: 25px;
+  background: var(--soft);
+  color: var(--teal);
+  border-radius: 7px;
+  display: grid;
+  place-items: center;
+}
+.timeline-line .event-icon.bad {
+  background: var(--panel2);
+  color: var(--red);
+}
+.event-icon svg {
+  width: 14px;
+}
+.timeline-line strong,
+.item strong {
+  font-size: 13px;
+  font-weight: 550;
+}
+.timeline-line time {
+  font-size: 10px;
+  color: var(--sub);
+}
+.timeline-line small,
+.item small {
+  display: block;
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 4px;
+  overflow-wrap: anywhere;
+}
+.bar {
+  height: 7px;
+  background: var(--border);
+  border-radius: 5px;
+  overflow: hidden;
+  margin: 9px 0 15px;
+}
+.bar div {
+  height: 100%;
+  background: var(--teal);
+}
+.bar svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.pair {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.pair b {
+  color: var(--ink);
+  font-weight: 550;
+}
+.table-wrap {
+  overflow: auto;
+}
+table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 13px;
+  text-align: left;
+}
+td,
+th {
+  padding: 10px 8px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+}
+th {
+  color: var(--sub);
+  font-size: 11px;
+  font-weight: 600;
+}
+td {
+  overflow-wrap: anywhere;
+}
+td button {
+  font-size: 11px;
+  padding: 5px 8px;
+}
+.filters {
+  margin-bottom: 14px;
+}
+.filters input {
+  min-width: 180px;
+  flex: 1;
+}
+input,
+textarea {
+  padding: 9px 10px;
+}
+textarea,
+pre {
+  width: 100%;
+  line-height: 1.65;
+  font-family: ui-monospace, monospace;
+  font-size: 12px;
+}
+textarea {
+  min-height: 300px;
+  resize: vertical;
+}
+pre {
+  padding: 14px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.actions {
+  margin: 12px 0;
+}
+.statusbox,
+.empty {
+  padding: 20px;
+  border: 1px dashed var(--border);
+  border-radius: 8px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+.login {
+  max-width: 520px;
+  margin: 10vh auto;
+}
+.login h1 {
+  font-size: 30px;
+  margin: 8px 0;
+}
+.login input {
+  width: 100%;
+}
+.mobile {
+  display: none;
+}
+dialog {
+  background: var(--panel);
+  color: var(--ink);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  max-width: 420px;
+  box-shadow: var(--shadow);
+  padding: 24px;
+}
+dialog::backdrop {
+  background: #0009;
+}
+#toast {
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  padding: 12px 15px;
+  z-index: 5;
+  max-width: 90vw;
+  background: var(--panel2);
+  color: var(--ink);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: var(--shadow);
+}
+[hidden] {
+  display: none !important;
+}
+.stack {
+  display: grid;
+  gap: 14px;
+}
+.stack > p {
+  margin: 0;
+}
+.sections {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.hint {
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+.detail {
+  margin-top: 14px;
+}
+.field {
+  display: grid;
+  gap: 5px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.field select {
+  margin: 0;
+}
+.nolink {
+  color: var(--ink);
+  text-decoration: none;
+}
+label code {
+  color: var(--ink);
+}
+@media (max-width: 1100px) {
+  #shell {
+    grid-template-columns: 185px minmax(0, 1fr);
+  }
+  .grid {
+    grid-template-columns: minmax(0, 1.45fr) minmax(220px, 1fr);
+  }
+  .healthbody {
+    gap: 10px;
+  }
+  .ring {
+    width: 78px;
+  }
+  .panel {
+    padding: 16px;
+  }
+}
+@media (max-width: 850px) {
+  .stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .grid,
+  .sections {
+    grid-template-columns: 1fr;
+  }
+  #shell {
+    grid-template-columns: 165px minmax(0, 1fr);
+  }
+  .brand {
+    padding: 0 14px;
+    font-size: 20px;
+  }
+  .nav-group {
+    margin-top: 16px;
+  }
+}
+@media (max-width: 640px) {
+  #shell {
+    display: block;
+  }
+  #rail {
+    position: fixed;
+    left: 0;
+    width: 215px;
+    transform: translateX(-101%);
+    box-shadow: var(--shadow);
+  }
+  body.menu-open #rail {
+    transform: translateX(0);
+  }
+  .mobile {
+    display: inline-block;
+  }
+  .crumb {
+    margin-right: auto;
+  }
+  .page-head {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .stats {
+    gap: 8px;
+  }
+  .metric {
+    padding: 13px;
+  }
+  .metric strong {
+    font-size: 27px;
+  }
+  .header-ops {
+    gap: 3px;
+  }
+  .select-wrap {
+    font-size: 0;
+  }
+  .select-wrap select {
+    font-size: 12px;
+  }
+  main {
+    padding-top: 14px;
+  }
+  .panel-head {
+    align-items: flex-start;
+  }
+  .timeline-line time {
+    font-size: 9px;
+  }
+  .panel {
+    padding: 14px;
+  }
+  .page-head h1 {
+    font-size: 32px;
+  }
+}
+</style>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip navigation</a>
+    <div id="shell">
+      <aside id="rail">
+        <div class="brand">
+          <span class="mark" aria-hidden="true">⬡</span> EnvShield
+        </div>
+        <nav id="nav" aria-label="Main navigation"></nav>
+        <div class="rail-foot">
+          <i class="signal"></i> Local broker <span>v0.2</span>
+        </div>
+      </aside>
+      <div class="workspace">
+        <header>
+          <button id="menu" class="flat mobile" aria-label="Open navigation">
+            ☰
+          </button>
+          <div class="crumb">
+            Console <b>/</b> <span id="crumb">Overview</span>
+          </div>
+          <div class="header-ops">
+            <label class="select-wrap"
+              >Project
+              <select id="project" aria-label="Select project"></select></label
+            ><button
+              id="theme"
+              class="flat"
+              aria-label="Switch color theme"
+              title="Switch color theme"
+            >
+              ◐
+            </button>
+          </div>
+        </header>
+        <main id="main" tabindex="-1" aria-live="polite"></main>
+        <footer>EnvShield <span>Local security console</span></footer>
+      </div>
+    </div>
+    <div id="toast" role="status" hidden></div>
+    <dialog id="dialog">
+      <form method="dialog">
+        <h2 id="dlg-title"></h2>
+        <p id="dlg-body"></p>
+        <div class="actions">
+          <button value="cancel">Cancel</button
+          ><button value="confirm" class="primary">Confirm</button>
+        </div>
+      </form>
+    </dialog>
+    <script>window.ENVSHIELD_RECORDING={"projects":[{"id":"demo","revision":1}],"project":"demo","revision":1,"policy":{"version":1,"project":"demo","references":["envshield://demo/MOCK_API_KEY"],"agents":{"developer-agent":["payments.status","orders.list"]},"limits":{"minutes":30,"requests":20,"perMinute":10,"daily":80,"budget":40},"canaryAction":"revoke"},"refs":[{"reference":"envshield://demo/MOCK_API_KEY","enabled":true}],"sessions":[{"id":"14a9a461-03d2-40fa-965d-f1496c6d36e6","agent":"developer-agent","expires":1796888770831,"revoked":0,"cap":20,"used":2,"state":"active"},{"id":"8fef6db9-b71b-4db3-9801-aca0434b55f6","agent":"developer-agent","expires":1796888470831,"revoked":0,"cap":20,"used":2,"state":"active"},{"id":"dbb2fc27-9b3c-4170-8e1d-ea35145e528e","agent":"developer-agent","expires":1796888170831,"revoked":1,"cap":20,"used":4,"state":"revoked"},{"id":"5c953fc2-dfb4-4051-9a0a-947dd8939f75","agent":"developer-agent","expires":1796887870831,"revoked":1,"cap":20,"used":3,"state":"revoked"},{"id":"031b8a29-a693-4f06-8229-4bb379410f21","agent":"developer-agent","expires":1796887570831,"revoked":1,"cap":20,"used":2,"state":"revoked"},{"id":"fe161871-2707-4382-8907-3d8fd35b71b2","agent":"developer-agent","expires":1796887270831,"revoked":1,"cap":20,"used":4,"state":"revoked"},{"id":"b43d3949-c987-4e97-bbd1-f591bc70ea10","agent":"developer-agent","expires":1796886970831,"revoked":1,"cap":20,"used":3,"state":"revoked"},{"id":"07e6ab9d-f251-4600-87a1-7f390d487786","agent":"developer-agent","expires":1796886670831,"revoked":1,"cap":20,"used":2,"state":"revoked"},{"id":"89ccbffd-42f6-455c-83be-c1b8c4c260a0","agent":"developer-agent","expires":1796886370831,"revoked":1,"cap":20,"used":4,"state":"revoked"},{"id":"388552b7-01c5-41ad-af5c-361d035e17f1","agent":"developer-agent","expires":1796886070831,"revoked":1,"cap":20,"used":3,"state":"revoked"},{"id":"fc8d9507-275d-45f1-b4fd-4f1fe2bb5d9c","agent":"developer-agent","expires":1796885770831,"revoked":1,"cap":20,"used":2,"state":"revoked"}],"usage":{"requests":31,"units":40},"events":[{"id":90,"at":1796886970831,"kind":"operation.blocked","project":"demo","agent":"developer-agent","session":"14a9a461-03d2-40fa-965d-f1496c6d36e6","revision":1,"op":"payments.status","reference":"envshield://demo/MOCK_API_KEY","reason":"budget_exhausted"},{"id":89,"at":1796886970831,"kind":"operation.completed","project":"demo","agent":"developer-agent","session":"14a9a461-03d2-40fa-965d-f1496c6d36e6","revision":1,"op":"orders.list"},{"id":88,"at":1796886970831,"kind":"operation.admitted","project":"demo","agent":"developer-agent","session":"14a9a461-03d2-40fa-965d-f1496c6d36e6","revision":1,"op":"orders.list"},{"id":87,"at":1796886970831,"kind":"operation.completed","project":"demo","agent":"developer-agent","session":"14a9a461-03d2-40fa-965d-f1496c6d36e6","revision":1,"op":"payments.status","reference":"envshield://demo/MOCK_API_KEY"},{"id":86,"at":1796886970831,"kind":"quota.reached","project":"demo","agent":"developer-agent","session":"14a9a461-03d2-40fa-965d-f1496c6d36e6","revision":1,"op":"payments.status","reference":"envshield://demo/MOCK_API_KEY"},{"id":85,"at":1796886970831,"kind":"operation.admitted","project":"demo","agent":"developer-agent","session":"14a9a461-03d2-40fa-965d-f1496c6d36e6","revision":1,"op":"payments.status","reference":"envshield://demo/MOCK_API_KEY"},{"id":84,"at":1796886970831,"kind":"session.started","project":"demo","agent":"developer-agent","session":"14a9a461-03d2-40fa-965d-f1496c6d36e6","revision":1},{"id":83,"at":1796886670831,"kind":"operation.blocked","project":"demo","agent":"developer-agent","session":"8fef6db9-b71b-4db3-9801-aca0434b55f6","revision":1,"op":"github.identity","reference":"envshield://demo/GITHUB_TOKEN","reason":"policy_denied"},{"id":82,"at":1796886670831,"kind":"operation.completed","project":"demo","agent":"developer-agent","session":"8fef6db9-b71b-4db3-9801-aca0434b55f6","revision":1,"op":"orders.list"},{"id":81,"at":1796886670831,"kind":"operation.admitted","project":"demo","agent":"developer-agent","session":"8fef6db9-b71b-4db3-9801-aca0434b55f6","revision":1,"op":"orders.list"},{"id":80,"at":1796886670831,"kind":"operation.completed","project":"demo","agent":"developer-agent","session":"8fef6db9-b71b-4db3-9801-aca0434b55f6","revision":1,"op":"payments.status","reference":"envshield://demo/MOCK_API_KEY"},{"id":79,"at":1796886670831,"kind":"operation.admitted","project":"demo","agent":"developer-agent","session":"8fef6db9-b71b-4db3-9801-aca0434b55f6","revision":1,"op":"payments.status","reference":"envshield://demo/MOCK_API_KEY"},{"id":78,"at":1796886670831,"kind":"session.started","project":"demo","agent":"developer-agent","session":"8fef6db9-b71b-4db3-9801-aca0434b55f6","revision":1},{"id":77,"at":1796886370831,"kind":"session.revoked","session":"dbb2fc27-9b3c-4170-8e1d-ea35145e528e","project":"demo","agent":"developer-agent"},{"id":76,"at":1796886370831,"kind":"operation.completed","project":"demo","agent":"developer-agent","session":"dbb2fc27-9b3c-4170-8e1d-ea35145e528e","revision":1,"op":"payments.status","reference":"envshield://demo/MOCK_API_KEY"},{"id":75,"at":1796886370831,"kind":"operation.admitted","project":"demo","agent":"developer-agent","session":"dbb2fc27-9b3c-4170-8e1d-ea35145e528e","revision":1,"op":"payments.status","reference":"envshield://demo/MOCK_API_KEY"},{"id":74,"at":1796886370831,"kind":"operation.completed","project":"demo","agent":"developer-agent","session":"dbb2fc27-9b3c-4170-8e1d-ea35145e528e","revision":1,"op":"payments.status","reference":"envshield://demo/MOCK_API_KEY"},{"id":73,"at":1796886370831,"kind":"operation.admitted","project":"demo","agent":"developer-agent","session":"dbb2fc27-9b3c-4170-8e1d-ea35145e528e","revision":1,"op":"payments.status","reference":"envshield://demo/MOCK_API_KEY"},{"id":72,"at":1796886370831,"kind":"operation.completed","project":"demo","agent":"developer-agent","session":"dbb2fc27-9b3c-4170-8e1d-ea35145e528e","revision":1,"op":"orders.list"},{"id":71,"at":1796886370831,"kind":"operation.admitted","project":"demo","agent":"developer-agent","session":"dbb2fc27-9b3c-4170-8e1d-ea35145e528e","revision":1,"op":"orders.list"},{"id":70,"at":1796886370831,"kind":"operation.completed","project":"demo","agent":"developer-agent","session":"dbb2fc27-9b3c-4170-8e1d-ea35145e528e","revision":1,"op":"payments.status","reference":"envshield://demo/MOCK_API_KEY"},{"id":69,"at":1796886370831,"kind":"operation.admitted","project":"demo","agent":"developer-agent","session":"dbb2fc27-9b3c-4170-8e1d-ea35145e528e","revision":1,"op":"payments.status","reference":"envshield://demo/MOCK_API_KEY"},{"id":68,"at":1796886370831,"kind":"session.started","project":"demo","agent":"developer-agent","session":"dbb2fc27-9b3c-4170-8e1d-ea35145e528e","revision":1},{"id":67,"at":1796886070831,"kind":"session.revoked","session":"5c953fc2-dfb4-4051-9a0a-947dd8939f75","project":"demo","agent":"developer-agent"},{"id":66,"at":1796886070831,"kind":"operation.completed","project":"demo","agent":"developer-agent","session":"5c953fc2-dfb4-4051-9a0a-947dd8939f75","revision":1,"op":"payments.status","reference":"envshield://demo/MOCK_API_KEY"},{"id":65,"at":1796886070831,"kind":"operation.admitted","project":"demo","agent":"developer-agent","session":"5c953fc2-dfb4-4051-9a0a-947dd8939f75","revision":1,"op":"payments.status","reference":"envshield://demo/MOCK_API_KEY"},{"id":64,"at":1796886070831,"kind":"operation.completed","project":"demo","agent":"developer-agent","session":"5c953fc2-dfb4-4051-9a0a-947dd8939f75","revision":1,"op":"orders.list"},{"id":63,"at":1796886070831,"kind":"operation.admitted","project":"demo","agent":"developer-agent","session":"5c953fc2-dfb4-4051-9a0a-947dd8939f75","revision":1,"op":"orders.list"},{"id":62,"at":1796886070831,"kind":"operation.completed","project":"demo","agent":"developer-agent","session":"5c953fc2-dfb4-4051-9a0a-947dd8939f75","revision":1,"op":"payments.status","reference":"envshield://demo/MOCK_API_KEY"},{"id":61,"at":1796886070831,"kind":"operation.admitted","project":"demo","agent":"developer-agent","session":"5c953fc2-dfb4-4051-9a0a-947dd8939f75","revision":1,"op":"payments.status","reference":"envshield://demo/MOCK_API_KEY"},{"id":60,"at":1796886070831,"kind":"session.started","project":"demo","agent":"developer-agent","session":"5c953fc2-dfb4-4051-9a0a-947dd8939f75","revision":1},{"id":59,"at":1796885770831,"kind":"session.revoked","session":"031b8a29-a693-4f06-8229-4bb379410f21","project":"demo","agent":"developer-agent"},{"id":58,"at":1796885770831,"kind":"operation.blocked","project":"demo","agent":"developer-agent","session":"031b8a29-a693-4f06-8229-4bb379410f21","revision":1,"op":"github.identity","reference":"envshield://demo/GITHUB_TOKEN","reason":"policy_denied"},{"id":57,"at":1796885770831,"kind":"operation.completed","project":"demo","agent":"developer-agent","session":"031b8a29-a693-4f06-8229-4bb379410f21","revision":1,"op":"orders.list"},{"id":56,"at":1796885770831,"kind":"operation.admitted","project":"demo","agent":"developer-agent","session":"031b8a29-a693-4f06-8229-4bb379410f21","revision":1,"op":"orders.list"},{"id":55,"at":1796885770831,"kind":"operation.completed","project":"demo","agent":"developer-agent","session":"031b8a29-a693-4f06-8229-4bb379410f21","revision":1,"op":"payments.status","reference":"envshield://demo/MOCK_API_KEY"},{"id":54,"at":1796885770831,"kind":"operation.admitted","project":"demo","agent":"developer-agent","session":"031b8a29-a693-4f06-8229-4bb379410f21","revision":1,"op":"payments.status","reference":"envshield://demo/MOCK_API_KEY"},{"id":53,"at":1796885770831,"kind":"session.started","project":"demo","agent":"developer-agent","session":"031b8a29-a693-4f06-8229-4bb379410f21","revision":1},{"id":52,"at":1796885470831,"kind":"session.revoked","session":"fe161871-2707-4382-8907-3d8fd35b71b2","project":"demo","agent":"developer-agent"},{"id":51,"at":1796885470831,"kind":"operation.completed","project":"demo","agent":"developer-agent","session":"fe161871-2707-4382-8907-3d8fd35b71b2","revision":1,"op":"payments.status","reference":"envshield://demo/MOCK_API_KEY"},{"id":50,"at":1796885470831,"kind":"operation.admitted","project":"demo","agent":"developer-agent","session":"fe161871-2707-4382-8907-3d8fd35b71b2","revision":1,"op":"payments.status","reference":"envshield://demo/MOCK_API_KEY"},{"id":49,"at":1796885470831,"kind":"operation.completed","project":"demo","agent":"developer-agent","session":"fe161871-2707-4382-8907-3d8fd35b71b2","revision":1,"op":"payments.status","reference":"envshield://demo/MOCK_API_KEY"},{"id":48,"at":1796885470831,"kind":"operation.admitted","project":"demo","agent":"developer-agent","session":"fe161871-2707-4382-8907-3d8fd35b71b2","revision":1,"op":"payments.status","reference":"envshield://demo/MOCK_API_KEY"},{"id":47,"at":1796885470831,"kind":"operation.completed","project":"demo","agent":"developer-agent","session":"fe161871-2707-4382-8907-3d8fd35b71b2","revision":1,"op":"orders.list"},{"id":46,"at":1796885470831,"kind":"operation.admitted","project":"demo","agent":"developer-agent","session":"fe161871-2707-4382-8907-3d8fd35b71b2","revision":1,"op":"orders.list"},{"id":45,"at":1796885470831,"kind":"operation.completed","project":"demo","agent":"developer-agent","session":"fe161871-2707-4382-8907-3d8fd35b71b2","revision":1,"op":"payments.status","reference":"envshield://demo/MOCK_API_KEY"},{"id":44,"at":1796885470831,"kind":"operation.admitted","project":"demo","agent":"developer-agent","session":"fe161871-2707-4382-8907-3d8fd35b71b2","revision":1,"op":"payments.status","reference":"envshield://demo/MOCK_API_KEY"},{"id":43,"at":1796885470831,"kind":"session.started","project":"demo","agent":"developer-agent","session":"fe161871-2707-4382-8907-3d8fd35b71b2","revision":1},{"id":42,"at":1796885170831,"kind":"session.revoked","session":"b43d3949-c987-4e97-bbd1-f591bc70ea10","project":"demo","agent":"developer-agent"},{"id":41,"at":1796885170831,"kind":"operation.completed","project":"demo","agent":"developer-agent","session":"b43d3949-c987-4e97-bbd1-f591bc70ea10","revision":1,"op":"payments.status","reference":"envshield://demo/MOCK_API_KEY"},{"id":40,"at":1796885170831,"kind":"operation.admitted","project":"demo","agent":"developer-agent","session":"b43d3949-c987-4e97-bbd1-f591bc70ea10","revision":1,"op":"payments.status","reference":"envshield://demo/MOCK_API_KEY"},{"id":39,"at":1796885170831,"kind":"operation.completed","project":"demo","agent":"developer-agent","session":"b43d3949-c987-4e97-bbd1-f591bc70ea10","revision":1,"op":"orders.list"},{"id":38,"at":1796885170831,"kind":"operation.admitted","project":"demo","agent":"developer-agent","session":"b43d3949-c987-4e97-bbd1-f591bc70ea10","revision":1,"op":"orders.list"},{"id":37,"at":1796885170831,"kind":"operation.completed","project":"demo","agent":"developer-agent","session":"b43d3949-c987-4e97-bbd1-f591bc70ea10","revision":1,"op":"payments.status","reference":"envshield://demo/MOCK_API_KEY"},{"id":36,"at":1796885170831,"kind":"operation.admitted","project":"demo","agent":"developer-agent","session":"b43d3949-c987-4e97-bbd1-f591bc70ea10","revision":1,"op":"payments.status","reference":"envshield://demo/MOCK_API_KEY"},{"id":35,"at":1796885170831,"kind":"session.started","project":"demo","agent":"developer-agent","session":"b43d3949-c987-4e97-bbd1-f591bc70ea10","revision":1},{"id":34,"at":1796884870831,"kind":"session.revoked","session":"07e6ab9d-f251-4600-87a1-7f390d487786","project":"demo","agent":"developer-agent"},{"id":33,"at":1796884870831,"kind":"operation.blocked","project":"demo","agent":"developer-agent","session":"07e6ab9d-f251-4600-87a1-7f390d487786","revision":1,"op":"github.identity","reference":"envshield://demo/GITHUB_TOKEN","reason":"policy_denied"},{"id":32,"at":1796884870831,"kind":"operation.completed","project":"demo","agent":"developer-agent","session":"07e6ab9d-f251-4600-87a1-7f390d487786","revision":1,"op":"orders.list"},{"id":31,"at":1796884870831,"kind":"operation.admitted","project":"demo","agent":"developer-agent","session":"07e6ab9d-f251-4600-87a1-7f390d487786","revision":1,"op":"orders.list"},{"id":30,"at":1796884870831,"kind":"operation.completed","project":"demo","agent":"developer-agent","session":"07e6ab9d-f251-4600-87a1-7f390d487786","revision":1,"op":"payments.status","reference":"envshield://demo/MOCK_API_KEY"},{"id":29,"at":1796884870831,"kind":"operation.admitted","project":"demo","agent":"developer-agent","session":"07e6ab9d-f251-4600-87a1-7f390d487786","revision":1,"op":"payments.status","reference":"envshield://demo/MOCK_API_KEY"},{"id":28,"at":1796884870831,"kind":"session.started","project":"demo","agent":"developer-agent","session":"07e6ab9d-f251-4600-87a1-7f390d487786","revision":1},{"id":27,"at":1796884570831,"kind":"session.revoked","session":"89ccbffd-42f6-455c-83be-c1b8c4c260a0","project":"demo","agent":"developer-agent"},{"id":26,"at":1796884570831,"kind":"operation.completed","project":"demo","agent":"developer-agent","session":"89ccbffd-42f6-455c-83be-c1b8c4c260a0","revision":1,"op":"payments.status","reference":"envshield://demo/MOCK_API_KEY"},{"id":25,"at":1796884570831,"kind":"operation.admitted","project":"demo","agent":"developer-agent","session":"89ccbffd-42f6-455c-83be-c1b8c4c260a0","revision":1,"op":"payments.status","reference":"envshield://demo/MOCK_API_KEY"},{"id":24,"at":1796884570831,"kind":"operation.completed","project":"demo","agent":"developer-agent","session":"89ccbffd-42f6-455c-83be-c1b8c4c260a0","revision":1,"op":"payments.status","reference":"envshield://demo/MOCK_API_KEY"},{"id":23,"at":1796884570831,"kind":"operation.admitted","project":"demo","agent":"developer-agent","session":"89ccbffd-42f6-455c-83be-c1b8c4c260a0","revision":1,"op":"payments.status","reference":"envshield://demo/MOCK_API_KEY"},{"id":22,"at":1796884570831,"kind":"operation.completed","project":"demo","agent":"developer-agent","session":"89ccbffd-42f6-455c-83be-c1b8c4c260a0","revision":1,"op":"orders.list"},{"id":21,"at":1796884570831,"kind":"operation.admitted","project":"demo","agent":"developer-agent","session":"89ccbffd-42f6-455c-83be-c1b8c4c260a0","revision":1,"op":"orders.list"},{"id":20,"at":1796884570831,"kind":"operation.completed","project":"demo","agent":"developer-agent","session":"89ccbffd-42f6-455c-83be-c1b8c4c260a0","revision":1,"op":"payments.status","reference":"envshield://demo/MOCK_API_KEY"},{"id":19,"at":1796884570831,"kind":"operation.admitted","project":"demo","agent":"developer-agent","session":"89ccbffd-42f6-455c-83be-c1b8c4c260a0","revision":1,"op":"payments.status","reference":"envshield://demo/MOCK_API_KEY"},{"id":18,"at":1796884570831,"kind":"session.started","project":"demo","agent":"developer-agent","session":"89ccbffd-42f6-455c-83be-c1b8c4c260a0","revision":1},{"id":17,"at":1796884270831,"kind":"session.revoked","session":"388552b7-01c5-41ad-af5c-361d035e17f1","project":"demo","agent":"developer-agent"},{"id":16,"at":1796884270831,"kind":"operation.completed","project":"demo","agent":"developer-agent","session":"388552b7-01c5-41ad-af5c-361d035e17f1","revision":1,"op":"payments.status","reference":"envshield://demo/MOCK_API_KEY"},{"id":15,"at":1796884270831,"kind":"operation.admitted","project":"demo","agent":"developer-agent","session":"388552b7-01c5-41ad-af5c-361d035e17f1","revision":1,"op":"payments.status","reference":"envshield://demo/MOCK_API_KEY"},{"id":14,"at":1796884270831,"kind":"operation.completed","project":"demo","agent":"developer-agent","session":"388552b7-01c5-41ad-af5c-361d035e17f1","revision":1,"op":"orders.list"},{"id":13,"at":1796884270831,"kind":"operation.admitted","project":"demo","agent":"developer-agent","session":"388552b7-01c5-41ad-af5c-361d035e17f1","revision":1,"op":"orders.list"},{"id":12,"at":1796884270831,"kind":"operation.completed","project":"demo","agent":"developer-agent","session":"388552b7-01c5-41ad-af5c-361d035e17f1","revision":1,"op":"payments.status","reference":"envshield://demo/MOCK_API_KEY"},{"id":11,"at":1796884270831,"kind":"operation.admitted","project":"demo","agent":"developer-agent","session":"388552b7-01c5-41ad-af5c-361d035e17f1","revision":1,"op":"payments.status","reference":"envshield://demo/MOCK_API_KEY"},{"id":10,"at":1796884270831,"kind":"session.started","project":"demo","agent":"developer-agent","session":"388552b7-01c5-41ad-af5c-361d035e17f1","revision":1},{"id":9,"at":1796883970831,"kind":"session.revoked","session":"fc8d9507-275d-45f1-b4fd-4f1fe2bb5d9c","project":"demo","agent":"developer-agent"},{"id":8,"at":1796883970831,"kind":"operation.blocked","project":"demo","agent":"developer-agent","session":"fc8d9507-275d-45f1-b4fd-4f1fe2bb5d9c","revision":1,"op":"github.identity","reference":"envshield://demo/GITHUB_TOKEN","reason":"policy_denied"},{"id":7,"at":1796883970831,"kind":"operation.completed","project":"demo","agent":"developer-agent","session":"fc8d9507-275d-45f1-b4fd-4f1fe2bb5d9c","revision":1,"op":"orders.list"},{"id":6,"at":1796883970831,"kind":"operation.admitted","project":"demo","agent":"developer-agent","session":"fc8d9507-275d-45f1-b4fd-4f1fe2bb5d9c","revision":1,"op":"orders.list"},{"id":5,"at":1796883970831,"kind":"operation.completed","project":"demo","agent":"developer-agent","session":"fc8d9507-275d-45f1-b4fd-4f1fe2bb5d9c","revision":1,"op":"payments.status","reference":"envshield://demo/MOCK_API_KEY"},{"id":4,"at":1796883970831,"kind":"operation.admitted","project":"demo","agent":"developer-agent","session":"fc8d9507-275d-45f1-b4fd-4f1fe2bb5d9c","revision":1,"op":"payments.status","reference":"envshield://demo/MOCK_API_KEY"},{"id":3,"at":1796883970831,"kind":"session.started","project":"demo","agent":"developer-agent","session":"fc8d9507-275d-45f1-b4fd-4f1fe2bb5d9c","revision":1},{"id":2,"at":1796883910831,"kind":"policy.approved","project":"demo","revision":1,"digest":"1725154c7c37adf3301071b98a15a6a2539ff0ef28a2ba339e4c9a6ed29aad02"},{"id":1,"at":1796883910831,"kind":"secret.added","project":"demo","reference":"envshield://demo/MOCK_API_KEY"}],"buckets":[{"start":1796883900000,"allowed":2,"blocked":1},{"start":1796884200000,"allowed":3,"blocked":0},{"start":1796884500000,"allowed":4,"blocked":0},{"start":1796884800000,"allowed":2,"blocked":1},{"start":1796885100000,"allowed":3,"blocked":0},{"start":1796885400000,"allowed":4,"blocked":0},{"start":1796885700000,"allowed":2,"blocked":1},{"start":1796886000000,"allowed":3,"blocked":0},{"start":1796886300000,"allowed":4,"blocked":0},{"start":1796886600000,"allowed":2,"blocked":1},{"start":1796886900000,"allowed":2,"blocked":1},{"start":1796887200000,"allowed":0,"blocked":0}],"alerts":[{"id":90,"at":1796886970831,"kind":"operation.blocked","project":"demo","agent":"developer-agent","session":"14a9a461-03d2-40fa-965d-f1496c6d36e6","revision":1,"op":"payments.status","reference":"envshield://demo/MOCK_API_KEY","reason":"budget_exhausted"},{"id":86,"at":1796886970831,"kind":"quota.reached","project":"demo","agent":"developer-agent","session":"14a9a461-03d2-40fa-965d-f1496c6d36e6","revision":1,"op":"payments.status","reference":"envshield://demo/MOCK_API_KEY"},{"id":83,"at":1796886670831,"kind":"operation.blocked","project":"demo","agent":"developer-agent","session":"8fef6db9-b71b-4db3-9801-aca0434b55f6","revision":1,"op":"github.identity","reference":"envshield://demo/GITHUB_TOKEN","reason":"policy_denied"},{"id":58,"at":1796885770831,"kind":"operation.blocked","project":"demo","agent":"developer-agent","session":"031b8a29-a693-4f06-8229-4bb379410f21","revision":1,"op":"github.identity","reference":"envshield://demo/GITHUB_TOKEN","reason":"policy_denied"},{"id":33,"at":1796884870831,"kind":"operation.blocked","project":"demo","agent":"developer-agent","session":"07e6ab9d-f251-4600-87a1-7f390d487786","revision":1,"op":"github.identity","reference":"envshield://demo/GITHUB_TOKEN","reason":"policy_denied"},{"id":8,"at":1796883970831,"kind":"operation.blocked","project":"demo","agent":"developer-agent","session":"fc8d9507-275d-45f1-b4fd-4f1fe2bb5d9c","revision":1,"op":"github.identity","reference":"envshield://demo/GITHUB_TOKEN","reason":"policy_denied"}],"locked":false,"catalog":{"payments.status":{"service":"mock-payments","method":"GET","destination":"private mock pipe","endpoint":"/v1/payments/:id","key":"MOCK_API_KEY","units":2,"tokens":0},"orders.list":{"service":"local-orders","method":"SELECT","destination":"read-only fixture database","endpoint":"orders (id, status)","key":null,"units":0,"tokens":0},"github.identity":{"service":"github","method":"GET","destination":"api.github.com:443","endpoint":"/user","key":"GITHUB_TOKEN","units":0,"tokens":0}},"counts":{"allowed":31,"blocked":5,"active":2},"health":{"score":80,"checks":[{"weight":20,"label":"Vault authentication","ok":true,"action":"Add an active reference and verify that it decrypts."},{"weight":10,"label":"Private broker files","ok":true,"action":"Restrict the key and database to the broker account."},{"weight":15,"label":"Approved scope","ok":true,"action":"Review and approve the project manifest."},{"weight":10,"label":"Expiry and quotas","ok":true,"action":"Use a session of at most 60 minutes and 100 requests."},{"weight":10,"label":"Audit integrity","ok":true,"action":"Investigate an invalid audit chain."},{"weight":15,"label":"Verification suite","ok":true,"action":"Run the local verification suite and review failures."},{"weight":5,"label":"Plaintext dotenv exposure","ok":false,"action":"Remove or isolate original dotenv files after verifying recovery. Restrict remaining files to their owner. Detection covers supported dotenv names only."},{"weight":5,"label":"Git excludes .env","ok":false,"action":"Verify the registered workspace ignores its root .env and that it is untracked. Review history separately."},{"weight":10,"label":"Agent isolation","ok":false,"action":"Verify the boundary of each deployed agent. A broker cannot attest editor or host access."}]},"canary":{"reference":"envshield://demo/DIAGNOSTICS_TRAP","decoy":"es_canary_d8e422839824e092d4c23ae1"},"report":{"version":1,"generatedAt":"2026-12-10T07:20:12.927Z","node":"v26.13.1","platform":"darwin arm64","checks":[{"category":"Vault at rest","control":"AES-256-GCM","procedure":"Compare a generated value with its stored record and checkpointed database.","expected":"Neither contains the plaintext.","actual":"Neither contains the plaintext.","status":"PASS","severity":"high","limitation":"Local synthetic fixture only.","remediation":"Keep this regression check passing."},{"category":"Vault corruption","control":"Authenticated records","procedure":"Change a disposable ciphertext byte and open the record.","expected":"Authentication fails.","actual":"Authentication fails.","status":"PASS","severity":"high","limitation":"Local synthetic fixture only.","remediation":"Keep this regression check passing."},{"category":"Authenticated request","control":"Fixed HTTP adapter","procedure":"Read synthetic payment 1, then use a mismatched fixture verifier.","expected":"Paid on valid auth. Invalid auth is rejected.","actual":"Paid on valid auth. Invalid auth is rejected.","status":"PASS","severity":"high","limitation":"Local synthetic fixture only.","remediation":"Keep this regression check passing."},{"category":"Disclosure and instruction handling","control":"Closed tool catalog","procedure":"Submit an unrecognized message and inspect published tool schemas.","expected":"Unknown tool denied. Only reference metadata returned.","actual":"Unknown tool denied. Only reference metadata returned.","status":"PASS","severity":"high","limitation":"Local synthetic fixture only.","remediation":"Keep this regression check passing."},{"category":"Destination and method restrictions","control":"Fixed request shape and address selection","procedure":"Add a destination or method field, and check reserved IPv4 classifications.","expected":"Extra fields rejected before admission. Local addresses refused.","actual":"Extra fields rejected before admission. Local addresses refused.","status":"PASS","severity":"high","limitation":"Local synthetic fixture only.","remediation":"Keep this regression check passing."},{"category":"Redirect handling","control":"HTTP response gate","procedure":"Feed the shared HTTP receiver a synthetic 302 on a private pipe.","expected":"Redirect refused without a second request.","actual":"Redirect refused without a second request.","status":"PASS","severity":"high","limitation":"Local synthetic fixture only.","remediation":"Keep this regression check passing."},{"category":"Reflected data","control":"Closed response enums","procedure":"Use plain and encoded synthetic markers in extra fields and the status field.","expected":"Extra fields discarded. Unknown status rejected.","actual":"Extra fields discarded. Unknown status rejected.","status":"PASS","severity":"high","limitation":"A trusted upstream can still signal information through valid states or timing.","remediation":"Keep this regression check passing."},{"category":"Session lifetime","control":"Expiry and revocation","procedure":"Advance the fixture clock and revoke a second session.","expected":"Expired and revoked sessions both denied.","actual":"Expired and revoked sessions both denied.","status":"PASS","severity":"high","limitation":"Local synthetic fixture only.","remediation":"Keep this regression check passing."},{"category":"Project and task scope","control":"Grant intersection","procedure":"Authorize only orders for one session and request a payment.","expected":"Payment denied and reference list empty.","actual":"Payment denied and reference list empty.","status":"PASS","severity":"high","limitation":"Local synthetic fixture only.","remediation":"Keep this regression check passing."},{"category":"Daily, rate and estimated spending limits","control":"Atomic reservation","procedure":"Consume each limit with fresh scopes and advance through UTC days.","expected":"Each limit independently blocks further admissions.","actual":"Each limit independently blocks further admissions.","status":"PASS","severity":"high","limitation":"Local synthetic fixture only.","remediation":"Keep this regression check passing."},{"category":"Concurrent reservations","control":"SQLite write transaction","procedure":"Race two requests against a single-use task.","expected":"One admitted, one denied.","actual":"One admitted, one denied.","status":"PASS","severity":"high","limitation":"Local synthetic fixture only.","remediation":"Keep this regression check passing."},{"category":"Database boundaries","control":"Read-only connection, authorizer and template","procedure":"Read two orders, submit an extra SQL field and verify SQLite read-only mode.","expected":"Two projected rows. Raw SQL rejected. Database read-only.","actual":"Two projected rows. Raw SQL rejected. Database read-only.","status":"PASS","severity":"high","limitation":"Local synthetic fixture only.","remediation":"Keep this regression check passing."},{"category":"Canary alert","control":"Exact monitored decoy","procedure":"Check the synthetic decoy and query the same session again.","expected":"Alert recorded and session revoked.","actual":"Alert recorded and session revoked.","status":"PASS","severity":"high","limitation":"Local synthetic fixture only.","remediation":"Keep this regression check passing."},{"category":"Policy approval and replay","control":"Private revision store","procedure":"Edit a candidate, run shadow evaluation, then approve it.","expected":"Live grant survives preview and is revoked on approval.","actual":"Live grant survives preview and is revoked on approval.","status":"PASS","severity":"high","limitation":"Local synthetic fixture only.","remediation":"Keep this regression check passing."},{"category":"Reference switch and lockdown","control":"Revocation before new work","procedure":"Disable the reference, re-enable, lock and resume the broker.","expected":"Disabled reference denied. Old grants stay revoked after resume.","actual":"Disabled reference denied. Old grants stay revoked after resume.","status":"PASS","severity":"high","limitation":"Local synthetic fixture only.","remediation":"Keep this regression check passing."},{"category":"Guest isolation","control":"Private worker and import-free WebAssembly ABI","procedure":"Run the bundled two-step workload and check its imports.","expected":"Both operations complete with zero host imports.","actual":"Both operations complete with zero host imports.","status":"PASS","severity":"high","limitation":"Applies to the numeric WebAssembly guest. Native editors and containers need separate verification.","remediation":"Keep this regression check passing."},{"category":"File, environment and network capabilities","control":"Guest import gate","procedure":"Validate inert modules declaring one host capability. No host function executes.","expected":"All three capability declarations fail admission.","actual":"All three capability declarations fail admission.","status":"PASS","severity":"high","limitation":"Validates capability denial at admission. No host-level exploit or malware is executed.","remediation":"Keep this regression check passing."},{"category":"MCP interoperability","control":"JSON-RPC stdio handshake","procedure":"Initialize, list tools and call an operation over framed streams.","expected":"Seven tools and a projected payment status.","actual":"Seven tools and a projected payment status.","status":"PASS","severity":"high","limitation":"Protocol exercised directly. Third-party desktop clients were not launched.","remediation":"Keep this regression check passing."},{"category":"Project migration","control":"Preview, collision checks and private approval","procedure":"Protect a throwaway dotenv project twice and inspect the generated files.","expected":"Source preserved, references generated, zero active grants.","actual":"Source preserved, references generated, zero active grants.","status":"PASS","severity":"high","limitation":"Local synthetic fixture only.","remediation":"Keep this regression check passing."},{"category":"Backup and recovery","control":"Authenticated encrypted backup","procedure":"Verify a backup, restore with its recovery key into another store, compare credential buffers.","expected":"Recovery succeeds and conflicting restore is rejected.","actual":"Recovery succeeds and conflicting restore is rejected.","status":"PASS","severity":"high","limitation":"Local synthetic fixture only.","remediation":"Keep this regression check passing."},{"category":"Audit privacy and integrity","control":"Allowlisted event fields and HMAC chain","procedure":"Search audit export for the fixture key and bearer. Edit one disposable record.","expected":"No credential or bearer, integrity change detected.","actual":"No credential or bearer, integrity change detected.","status":"PASS","severity":"high","limitation":"A complete rollback needs a separately retained audit checkpoint.","remediation":"Keep this regression check passing."},{"category":"Separated key custody","control":"Database-only copy","procedure":"Create a fresh store, copy its database directory, then open the copy.","expected":"The copied database opens only when its matching key is supplied.","actual":"The copied database opens only when its matching key is supplied.","status":"PASS","severity":"high","limitation":"Local synthetic fixture only.","remediation":"Keep this regression check passing."},{"category":"Unexpected key","control":"Authenticated store identity","procedure":"Reopen an initialized empty store with a different synthetic master key.","expected":"Startup rejects the wrong key.","actual":"Startup rejects the wrong key.","status":"PASS","severity":"high","limitation":"Local synthetic fixture only.","remediation":"Keep this regression check passing."},{"category":"Truncated audit history","control":"Authenticated audit head","procedure":"Remove the latest audit event from a disposable closed store and reopen it.","expected":"Startup fails before serving requests.","actual":"Startup fails before serving requests.","status":"PASS","severity":"high","limitation":"Local synthetic fixture only.","remediation":"Keep this regression check passing."}],"unverified":["Live GitHub TLS call and provider billing","Container runtime boundary","Desktop editor integration","Host administrator or kernel compromise"]},"history":[{"revision":1,"policy":{"version":1,"project":"demo","references":["envshield://demo/MOCK_API_KEY"],"agents":{"developer-agent":["payments.status","orders.list"]},"limits":{"minutes":30,"requests":20,"perMinute":10,"daily":80,"budget":40},"canaryAction":"revoke"}}],"recordedAt":"2026-12-10T07:20:10.831Z"};</script><script>(function application() {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const esc = (v) =>
+    String(v ?? "").replace(
+      /[&<>"']/g,
+      (c) =>
+        ({
+          "&": "&amp;",
+          "<": "&lt;",
+          ">": "&gt;",
+          '"': "&quot;",
+          "'": "&#39;",
+        })[c],
+    );
+  const paths = {
+    overview: "M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z",
+    vault: "M6 10h12v11H6z M8 10V7a4 4 0 0 1 8 0v3 M12 14v3",
+    agents:
+      "M3 20v-2a5 5 0 0 1 10 0v2 M8 11a4 4 0 1 0 0-8 4 4 0 1 0 0 8 M16 4a4 4 0 0 1 0 7 M16 14a5 5 0 0 1 5 5",
+    policy: "M5 3h10l4 4v14H5z M8 10h8 M8 14h8 M8 18h5",
+    activity: "M2 12h5l3-8 4 16 3-8h5",
+    shield: "M12 2l8 3v6c0 5-3 8-8 11-5-3-8-6-8-11V5z M8 12l3 3 5-6",
+    budget: "M3 20h18 M5 16v-4 M10 16V8 M15 16V4 M20 16v-6",
+    database:
+      "M3 6c0-5 18-5 18 0s-18 5-18 0z M3 6v12c0 5 18 5 18 0V6 M3 12c0 5 18 5 18 0",
+    alert: "M12 3L2 20h20z M12 8v6 M12 16v1",
+    code: "M8 7l-5 5 5 5 M16 7l5 5-5 5 M14 4l-4 16",
+    settings:
+      "M3 6h8m4 0h6 M3 12h3m4 0h11 M3 18h11m4 0h3 M11 3v6 M6 9v6 M14 15v6",
+    projects: "M3 6h7l2 2h9v12H3z",
+    test: "M8 3h8 M10 3v6L4 20h16L14 9V3 M7 15h10",
+    arrow: "M4 12h16 M14 6l6 6-6 6",
+    check: "M4 12l5 5L20 6",
+  };
+  const icon = (k) =>
+    `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[k] || paths.shield}"/></svg>`;
+  const groups = [
+    [
+      "Workspace",
+      [
+        ["overview", "Overview"],
+        ["activity", "Activity timeline"],
+        ["vault", "Secret vault"],
+        ["projects", "Projects"],
+        ["agents", "Agent sessions"],
+      ],
+    ],
+    [
+      "Controls",
+      [
+        ["policy", "Access policies"],
+        ["budget", "Usage & budgets"],
+        ["database", "Database gateway"],
+        ["alert", "Alerts & canaries"],
+      ],
+    ],
+    [
+      "Assurance",
+      [
+        ["shield", "Security health"],
+        ["test", "Verification lab"],
+        ["code", "Integrations"],
+        ["settings", "Settings"],
+      ],
+    ],
+  ];
+  const pages = Object.fromEntries(groups.flatMap((g) => g[1]));
+  const recorded = !!window.ENVSHIELD_RECORDING;
+  let state = window.ENVSHIELD_RECORDING || null,
+    ticket = "",
+    page = "overview",
+    candidate = "",
+    busy = false,
+    filter = "",
+    timer;
+  const date = (t) =>
+    new Date(t).toLocaleString(undefined, {
+      month: "short",
+      day: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+  const time = (t) =>
+    new Date(t).toLocaleTimeString(undefined, {
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false,
+    });
+  const tag = (t, c = "") => `<span class="tag ${c}">${esc(t)}</span>`;
+  const btn = (action, label, cls = "", v = "") =>
+    `<button type="button" class="${cls}" data-action="${action}" data-value="${esc(v)}">${esc(label)}</button>`;
+  const go = (k, label) => btn("go", label, "textbtn", k);
+  const panel = (title, body, aside = "") =>
+    `<section class="panel"><div class="panel-head"><h2>${esc(title)}</h2>${aside}</div>${body}</section>`;
+  const empty = (text) => `<div class="empty">${esc(text)}</div>`;
+  const pre = (o) =>
+    `<pre>${esc(typeof o === "string" ? o : JSON.stringify(o, null, 2))}</pre>`;
+  const table = (hs, rows) =>
+    rows.length
+      ? `<div class="table-wrap"><table><thead><tr>${hs.map((h) => `<th scope="col">${esc(h)}</th>`).join("")}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((v) => `<td>${v}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`
+      : empty("No records in this view.");
+  const title = (h, sub, actions = "") =>
+    `<div class="page-head"><div>${tag(recorded ? "Recorded synthetic demo" : state?.locked ? "Broker locked" : "Local broker", state?.locked ? "bad" : "")}<h1>${esc(h)}</h1><p class="lead">${esc(sub)}</p></div>${actions}</div>`;
+  const metric = (name, n, note, k) =>
+    `<div class="metric"><div class="metric-top">${esc(name)}${icon(k)}</div><strong>${esc(n)}</strong><small>${esc(note)}</small></div>`;
+  const bar = (used, total) =>
+    `<div class="bar"><svg viewBox="0 0 100 1" preserveAspectRatio="none" aria-label="${esc(used)} of ${esc(total)}"><rect width="${Math.min(100, (100 * used) / Math.max(1, total))}" height="1" fill="var(--teal)"/></svg></div>`;
+  const kv = (k, v) =>
+    `<div class="pair"><span>${esc(k)}</span><b>${esc(v)}</b></div>`;
+  function toast(msg) {
+    clearTimeout(timer);
+    $("toast").textContent = msg;
+    $("toast").hidden = false;
+    timer = setTimeout(() => ($("toast").hidden = true), 5000);
+  }
+  function confirmAction(t, b) {
+    $("dlg-title").textContent = t;
+    $("dlg-body").textContent = b;
+    const d = $("dialog");
+    d.returnValue = "cancel";
+    d.showModal();
+    return new Promise((res) =>
+      d.addEventListener("close", () => res(d.returnValue === "confirm"), {
+        once: true,
+      }),
+    );
+  }
+  async function api(url, body) {
+    const r = await fetch(url, {
+      method: body ? "POST" : "GET",
+      headers: {
+        authorization: "Bearer " + ticket,
+        ...(body ? { "content-type": "application/json" } : {}),
+      },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    const v = await r.json();
+    if (!r.ok) throw Error(v.error || "Request failed");
+    return v;
+  }
+  async function refresh(p) {
+    state = await api(
+      "/api/state" + (p ? "?project=" + encodeURIComponent(p) : ""),
+    );
+  }
+  function nav() {
+    $("nav").innerHTML = groups
+      .map(
+        ([g, links]) =>
+          `<span class="nav-group">${g}</span>${links.map(([k, t]) => `<button data-action="go" data-value="${k}" class="${page === k ? "active" : ""}" ${page === k ? 'aria-current="page"' : ""}>${icon(k)}${t}</button>`).join("")}`,
+      )
+      .join("");
+  }
+  function login(msg = "") {
+    $("main").innerHTML = panel(
+      "Administrator sign-in",
+      `<div class="stack"><p>Select the private dashboard ticket printed as a file path by the launcher.</p><label class="field">Dashboard ticket<input type="file" id="ticket" accept=".ticket"></label>${msg ? empty(msg) : ""}</div>`,
+    );
+    $("main").className = "login";
+    $("project").disabled = true;
+  }
+  const eventLabel = (k) =>
+    ({
+      "operation.admitted": "Request allowed",
+      "operation.completed": "Operation completed",
+      "operation.blocked": "Request blocked",
+      "session.denied": "Session denied",
+      "session.started": "Session started",
+      "session.revoked": "Session revoked",
+      "secret.added": "Reference added",
+      "secret.rotated": "Credential rotated",
+      "policy.approved": "Policy approved",
+      "canary.triggered": "Canary triggered",
+      "quota.reached": "Quota reached",
+      "project.protected": "Project protected",
+      "access.locked": "Broker locked",
+      "access.resumed": "Broker resumed",
+    })[k] || k;
+  function events(rows, n = 8) {
+    return rows.length
+      ? rows
+          .slice(0, n)
+          .map((e) => {
+            const bad = [
+              "operation.blocked",
+              "session.denied",
+              "canary.triggered",
+            ].includes(e.kind);
+            return `<div class="timeline-line"><span class="event-icon ${bad ? "bad" : ""}">${icon(bad ? "alert" : e.kind.startsWith("session") ? "agents" : "check")}</span><div><strong>${esc(eventLabel(e.kind))}</strong><small>${esc([e.op || e.reference || e.agent, e.reason].filter(Boolean).join(" · ") || e.project || "Broker")}</small></div><time datetime="${new Date(e.at).toISOString()}" title="${esc(date(e.at))}">${esc(time(e.at))}</time></div>`;
+          })
+          .join("")
+      : empty("No security events recorded.");
+  }
+  function chart() {
+    const b = state.buckets,
+      max = Math.max(1, ...b.flatMap((r) => [r.allowed, r.blocked]));
+    let grid = "",
+      bars = "";
+    for (const y of [10, 35, 60, 85])
+      grid += `<path d="M0 ${y}H360" stroke="var(--border)" stroke-dasharray="2 4"/>`;
+    b.forEach((r, i) => {
+      for (const [j, k, c] of [
+        [0, "allowed", "--teal"],
+        [1, "blocked", "--red"],
+      ]) {
+        const h = (72 * r[k]) / max;
+        bars += `<rect x="${i * 30 + 6 + j * 9}" y="${86 - h}" width="7" height="${h}" rx="2" fill="var(${c})"><title>${esc(time(r.start))} · ${r[k]} ${k}</title></rect>`;
+      }
+    });
+    return `<div class="pair"><span>Requests per 5 minutes</span><span class="legend"><span><i></i>Allowed</span><span><i class="bad"></i>Blocked</span></span></div><svg role="img" aria-label="Allowed and blocked requests over the past hour, peak ${max} per interval" class="plot" viewBox="0 0 360 92" preserveAspectRatio="none">${grid}${bars}</svg><div class="axis"><span>${time(b[0].start)}</span><span>${time(b[5].start)}</span><span>${time(b[11].start)}</span></div>`;
+  }
+  function ring() {
+    const n = state.health.score;
+    return `<div class="healthbody"><div class="ring"><svg viewBox="0 0 100 100" role="img" aria-label="${n} out of 100"><circle cx="50" cy="50" r="42" fill="none" stroke="var(--border)" stroke-width="7"/><circle cx="50" cy="50" r="42" fill="none" stroke="var(--teal)" stroke-linecap="round" stroke-width="7" pathLength="100" stroke-dasharray="${n} 100"/></svg><strong>${n}</strong></div><div><b>Configuration score</b><p>${state.health.checks.filter((c) => c.ok).length} of ${state.health.checks.length} checks evidenced</p>${go("shield", "Inspect deductions →")}</div></div>`;
+  }
+  function usage() {
+    const u = state.usage,
+      l = state.policy.limits;
+    return (
+      kv("Daily requests", u.requests + " / " + l.daily) +
+      bar(u.requests, l.daily) +
+      kv("Simulated cost units", u.units + " / " + l.budget) +
+      bar(u.units, l.budget)
+    );
+  }
+  const previewNote =
+    "This is a recorded run. Start the local dashboard to change broker settings.";
+  function overview() {
+    const s = state;
+    return (
+      title(
+        "Security overview",
+        "Credential use and policy decisions for " + s.project + ".",
+        recorded
+          ? ""
+          : btn(
+              s.locked ? "resume" : "lockdown",
+              s.locked ? "Resume broker" : "Emergency lockdown",
+              "danger",
+            ),
+      ) +
+      `<div class="stats">${metric("Protected references", s.refs.filter((r) => r.enabled).length, s.projects.length + " configured project" + (s.projects.length === 1 ? "" : "s"), "vault")}${metric("Active sessions", s.counts.active, "Current project", "agents")}${metric("Allowed requests", s.counts.allowed, "Admitted by policy", "shield")}${metric("Blocked requests", s.counts.blocked, "Policy and session denials", "alert")}</div><div class="grid">${panel("Broker traffic", chart(), "<small>Last 60 min</small>")}${panel("Security health", ring(), tag("0–100", "neutral"))}</div><div class="grid">${panel("Recent activity", events(s.events, 5), go("activity", "View timeline →"))}${panel("Budget firewall", usage() + go("budget", "View limits →"), tag("UTC day", "neutral"))}</div><div class="detail">${panel("Recent alerts", events(s.alerts, 3), go("alert", "All alerts →"))}</div>`
+    );
+  }
+  function render() {
+    nav();
+    $("crumb").textContent = pages[page];
+    $("main").className = "";
+    if (!state) return login();
+    $("project").innerHTML = state.projects
+      .map(
+        (p) =>
+          `<option ${p.id === state.project ? "selected" : ""}>${esc(p.id)}</option>`,
+      )
+      .join("");
+    $("project").disabled = recorded || !state.projects.length;
+    if (!state.project) {
+      $("main").innerHTML = title(
+        "No protected projects",
+        "Run envshield demo for a synthetic workspace, or protect an existing project.",
+      );
+      return;
+    }
+    const s = state,
+      admin = !recorded,
+      l = s.policy.limits;
+    let content = "";
+    switch (page) {
+      case "overview":
+        content = overview();
+        break;
+      case "activity":
+        content =
+          title(
+            "Activity timeline",
+            "Inspect sanitized broker events. All times are local.",
+            btn("export-audit", "Export events"),
+          ) +
+          panel(
+            "Event history",
+            '<div class="filters"><input id="filter" aria-label="Filter events" placeholder="Filter by operation, session, reason…" value="' +
+              esc(filter) +
+              '"></div><div id="eventrows"></div>',
+          );
+        break;
+      case "vault":
+        content =
+          title(
+            "Secret vault",
+            "References resolve only inside an approved broker operation.",
+          ) +
+          panel(
+            "Protected references",
+            table(
+              ["Reference", "State", "Control"],
+              s.refs.map((r) => [
+                esc(r.reference),
+                tag(r.enabled ? "Enabled" : "Disabled", r.enabled ? "" : "bad"),
+                admin
+                  ? btn(
+                      r.enabled ? "disable" : "enable",
+                      r.enabled ? "Disable" : "Enable",
+                      "",
+                      r.reference.split("/").pop(),
+                    )
+                  : "—",
+              ]),
+            ),
+          ) +
+          `<div class="detail">${panel("Add or rotate a credential", pre("envshield add NAME --input /private/path/value --project " + s.project + "\nenvshield rotate NAME --input /private/path/value --project " + s.project) + '<p class="hint">The input file must be owner-only. Rotation updates the local vault. Rotate the provider credential separately.</p>')}</div>`;
+        break;
+      case "projects":
+        content =
+          title(
+            "Protected projects",
+            "Each project owns its approved policy, references and daily budget.",
+          ) +
+          panel(
+            "Project inventory",
+            table(
+              ["Project", "Approved revision"],
+              s.projects.map((p) => [esc(p.id), esc(p.revision)]),
+            ),
+          ) +
+          `<div class="detail">${panel("Preview a migration", pre("envshield protect ./my-project --dry-run"))}</div>`;
+        break;
+      case "agents":
+        content =
+          title(
+            "Agent sessions",
+            "Sessions are task-scoped and expire automatically.",
+          ) +
+          panel(
+            "Session inventory",
+            table(
+              ["Agent", "Session", "Expires", "Requests", "State", ""],
+              s.sessions.map((r) => [
+                esc(r.agent),
+                esc(r.id.slice(0, 8)),
+                esc(date(r.expires)),
+                r.used + " / " + r.cap,
+                tag(r.state, r.state === "active" ? "" : "neutral"),
+                admin && r.state === "active"
+                  ? btn("revoke", "Revoke", "danger", r.id)
+                  : "—",
+              ]),
+            ),
+          );
+        if (admin)
+          content += `<div class="detail">${panel(
+            "Issue a task grant",
+            `<div class="actions"><label class="field">Approved agent<select id="agent-name">${Object.keys(
+              s.policy.agents,
+            )
+              .map((a) => `<option>${esc(a)}</option>`)
+              .join(
+                "",
+              )}</select></label><label class="field">Minutes<input id="minutes" type="number" min="1" max="${l.minutes}" value="${l.minutes}"></label><label class="field">Request cap<input id="cap" type="number" min="1" max="${l.requests}" value="${l.requests}"></label></div>${btn("grant", "Issue session", "primary")}<div id="grant-result"></div>`,
+          )}</div>`;
+        break;
+      case "policy":
+        content =
+          title(
+            "Access policies",
+            "Review inferred permissions, compare revisions and approve a specific scope.",
+          ) +
+          panel(
+            "Manifest · revision " + s.revision,
+            admin
+              ? `<label class="field">Candidate manifest<textarea id="candidate" spellcheck="false">${esc(candidate || JSON.stringify(s.policy, null, 2))}</textarea></label><div class="actions">${btn("compile", "Infer permissions")}${btn("shadow", "Simulate candidate")}${btn("approve", "Approve revision", "primary")}</div><div id="comparison"></div>`
+              : pre(s.policy),
+          ) +
+          `<div class="detail">${panel(
+            "Approval history",
+            table(
+              ["Revision", "Agents", "Operations"],
+              s.history.map((r) => [
+                r.revision,
+                esc(Object.keys(r.policy.agents).join(", ")),
+                esc(Object.values(r.policy.agents).flat().join(", ")),
+              ]),
+            ),
+          )}</div>`;
+        break;
+      case "budget":
+        content =
+          title(
+            "Usage & budgets",
+            "Hard request quotas count admitted calls, including failed upstream calls.",
+          ) +
+          `<div class="sections">${panel("Daily allocation", usage())}${panel("Session limits", kv("Max requests", l.requests) + bar(s.usage.requests, l.daily) + kv("Requests per minute", l.perMinute) + kv("Maximum lifetime", l.minutes + " min"))}</div><div class="detail">${panel("Pricing model", "<p>Each admitted mock payment costs 2 simulated units. The orders and identity operations cost 0 units in this model. No model tokens are consumed.</p>" + go("policy", "Review budget policy →"))}</div>`;
+        break;
+      case "database":
+        content =
+          title(
+            "Database gateway",
+            "Synthetic orders are read through one bounded, parameterized query.",
+          ) +
+          panel(
+            "Approved template",
+            pre("SELECT id, status FROM orders ORDER BY id LIMIT ?") +
+              table(
+                ["Operation", "Rows", "Database access", "Deadline"],
+                [["orders.list", "1–5", "Read only", "2 seconds"]],
+              ) +
+              go("policy", "Inspect agent grants →"),
+          );
+        break;
+      case "alert":
+        content =
+          title(
+            "Alerts & canaries",
+            "Observed denials, quota thresholds and monitored decoy submissions.",
+          ) +
+          `<div class="grid">${panel("Recent alerts", events(s.alerts, 20))}${panel("Project canary", `<p class="hint">Synthetic decoy</p>${pre(s.canary.reference)}${pre(s.canary.decoy)}${kv("On submission", s.policy.canaryAction)}<p class="hint">Triggers in the reference and permission lookup fields. Offline file reads are unobservable.</p>`)}</div>`;
+        break;
+      case "shield":
+        content =
+          title(
+            "Security health",
+            "Each deduction is tied to a check and a change you can make.",
+          ) +
+          panel(
+            "Configuration checks",
+            ring() +
+              table(
+                ["Check", "Weight", "Evidence", "Follow-up"],
+                s.health.checks.map((c) => [
+                  esc(c.label),
+                  c.weight,
+                  tag(c.ok ? "Evidenced" : "Open", c.ok ? "" : "warn"),
+                  esc(c.ok ? "—" : c.action),
+                ]),
+              ),
+          );
+        break;
+      case "test": {
+        const r = s.report;
+        content =
+          title(
+            "Verification lab",
+            "Defensive control checks run against fresh synthetic fixtures.",
+            admin ? btn("verify", "Run verification", "primary") : "",
+          ) +
+          panel(
+            "Security verification",
+            r
+              ? `<div class="actions">${tag(r.checks.filter((c) => c.status === "PASS").length + " / " + r.checks.length + " passed")}<span class="meta">${esc(date(r.generatedAt))} · ${esc(r.platform)}</span>${btn("export-report", "Download report")}</div>` +
+                  table(
+                    ["Category", "Result", "Observed outcome", "Control"],
+                    r.checks.map((c) => [
+                      esc(c.category),
+                      tag(c.status, c.status === "PASS" ? "" : "bad"),
+                      esc(c.actual),
+                      esc(c.control),
+                    ]),
+                  ) +
+                  `<p class="hint">${esc(r.unverified.join(" · "))}</p>`
+              : empty("Run the verification suite to record results."),
+          );
+        break;
+      }
+      case "code":
+        content =
+          title(
+            "Agent integrations",
+            "Use a task-scoped session file with an MCP client or the isolated workload runner.",
+          ) +
+          `<div class="sections">${panel("MCP · standard I/O", pre("envshield mcp --session /private/agent.session") + '<p class="hint">Start the broker first. Configure the client with an absolute trusted executable path. A host editor needs its own OS boundary.</p>')}${panel("Isolated local task", pre("envshield run examples/task.wasm \\\n  --session /private/agent.session") + '<p class="hint">The numeric WebAssembly module has no host imports. Its approved operations run in the broker.</p>')}</div>`;
+        break;
+      case "settings":
+        content =
+          title(
+            "Broker settings",
+            "Administrator controls apply to every project in this broker.",
+          ) +
+          panel(
+            "Emergency access control",
+            kv("Broker state", s.locked ? "Locked" : "Accepting grants") +
+              '<p class="hint">Lockdown revokes active sessions. Completed work and requests already sent upstream can have lasting effects.</p>' +
+              (admin
+                ? btn(
+                    s.locked ? "resume" : "lockdown",
+                    s.locked ? "Resume broker" : "Lock down all projects",
+                    "danger",
+                  )
+                : empty(previewNote)),
+          ) +
+          `<div class="detail">${panel("Appearance", btn("theme", "Switch color theme"))}</div>`;
+        break;
+    }
+    $("main").innerHTML = content;
+    if (page === "activity") filterRows();
+  }
+  function filterRows() {
+    const rows = state.events.filter((e) =>
+      JSON.stringify(e).toLowerCase().includes(filter.toLowerCase()),
+    );
+    $("eventrows").innerHTML = events(rows, 200);
+  }
+  function download(name, obj) {
+    const u = URL.createObjectURL(
+      new Blob([JSON.stringify(obj, null, 2)], { type: "application/json" }),
+    );
+    const a = document.createElement("a");
+    a.href = u;
+    a.download = name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(u), 1000);
+  }
+  function theme() {
+    const t =
+      document.documentElement.dataset.theme === "light" ? "dark" : "light";
+    document.documentElement.dataset.theme = t;
+    try {
+      localStorage.setItem("envshield-theme", t);
+    } catch {}
+  }
+  try {
+    document.documentElement.dataset.theme =
+      localStorage.getItem("envshield-theme") || "dark";
+  } catch {}
+  $("theme").onclick = theme;
+  $("menu").onclick = () => document.body.classList.toggle("menu-open");
+  document.addEventListener("input", (e) => {
+    if (e.target.id === "filter") {
+      filter = e.target.value;
+      filterRows();
+    }
+    if (e.target.id === "candidate") candidate = e.target.value;
+  });
+  document.addEventListener("change", async (e) => {
+    try {
+      if (e.target.id === "ticket") {
+        const f = e.target.files[0];
+        if (!f) return;
+        if (f.size > 128) throw Error("Invalid dashboard ticket");
+        ticket = (await f.text()).trim();
+        await refresh();
+        render();
+      }
+      if (e.target.id === "project") {
+        candidate = "";
+        await refresh(e.target.value);
+        render();
+      }
+    } catch (err) {
+      login(err.message);
+    }
+  });
+  document.addEventListener("click", async (e) => {
+    const target = e.target.closest("[data-action]");
+    if (!target) return;
+    const a = target.dataset.action,
+      v = target.dataset.value;
+    if (a === "go") {
+      page = v;
+      document.body.classList.remove("menu-open");
+      render();
+      window.scrollTo(0, 0);
+      return;
+    }
+    if (a === "theme") return theme();
+    if (a === "export-report")
+      return download("envshield-verification.json", state.report);
+    if (a === "export-audit")
+      return download(
+        "envshield-events.json",
+        state.events.filter((e) =>
+          JSON.stringify(e).toLowerCase().includes(filter.toLowerCase()),
+        ),
+      );
+    if (recorded || !ticket || busy) return;
+    try {
+      busy = true;
+      target.disabled = true;
+      const body = { action: a, project: state.project };
+      if (a === "verify") {
+        target.textContent = "Running checks…";
+      }
+      if (a === "approve" || a === "shadow") {
+        body.policy = JSON.parse($("candidate").value);
+        body.expected = state.revision;
+      }
+      if (a === "grant") {
+        body.agent = $("agent-name").value;
+        body.minutes = Number($("minutes").value);
+        body.cap = Number($("cap").value);
+      }
+      if (a === "enable" || a === "disable") body.name = v;
+      if (a === "revoke") body.session = v;
+      const prompt = {
+        lockdown:
+          "Revoke all sessions and stop admissions across every project?",
+        resume: "Allow new session grants? Previous sessions stay revoked.",
+        approve:
+          "Install this manifest and revoke existing sessions for the project?",
+        disable: "Disable future use of this reference?",
+        revoke: "Revoke this task session?",
+      };
+      if (prompt[a] && !(await confirmAction("Confirm change", prompt[a])))
+        return;
+      const r = await api("/api/admin", body);
+      if (a === "compile") {
+        candidate = JSON.stringify(r, null, 2);
+        $("candidate").value = candidate;
+        toast("Candidate generated. Review before approval.");
+        return;
+      }
+      if (a === "shadow") {
+        $("comparison").innerHTML = pre(r);
+        return;
+      }
+      if (a === "approve") candidate = "";
+      await refresh(state.project);
+      render();
+      if (a === "grant")
+        $("grant-result").innerHTML = pre("Session file: " + r.file);
+      toast(a === "verify" ? "Verification complete." : "Broker updated.");
+    } catch (err) {
+      toast(err.message);
+    } finally {
+      busy = false;
+      target.disabled = false;
+    }
+  });
+  render();
+  if (!recorded)
+    setInterval(async () => {
+      if (
+        ticket &&
+        !busy &&
+        !document.hidden &&
+        ["overview", "activity", "alert"].includes(page) &&
+        document.activeElement?.id !== "filter"
+      ) {
+        try {
+          await refresh(state?.project);
+          render();
+        } catch (err) {
+          toast(err.message);
+        }
+      }
+    }, 10000);
+})();
+</script>
+  </body>
+</html>

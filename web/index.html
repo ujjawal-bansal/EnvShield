@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="color-scheme" content="dark light" />
+    <title>EnvShield · Security console</title>
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip navigation</a>
+    <div id="shell">
+      <aside id="rail">
+        <div class="brand">
+          <span class="mark" aria-hidden="true">⬡</span> EnvShield
+        </div>
+        <nav id="nav" aria-label="Main navigation"></nav>
+        <div class="rail-foot">
+          <i class="signal"></i> Local broker <span>v0.2</span>
+        </div>
+      </aside>
+      <div class="workspace">
+        <header>
+          <button id="menu" class="flat mobile" aria-label="Open navigation">
+            ☰
+          </button>
+          <div class="crumb">
+            Console <b>/</b> <span id="crumb">Overview</span>
+          </div>
+          <div class="header-ops">
+            <label class="select-wrap"
+              >Project
+              <select id="project" aria-label="Select project"></select></label
+            ><button
+              id="theme"
+              class="flat"
+              aria-label="Switch color theme"
+              title="Switch color theme"
+            >
+              ◐
+            </button>
+          </div>
+        </header>
+        <main id="main" tabindex="-1" aria-live="polite"></main>
+        <footer>EnvShield <span>Local security console</span></footer>
+      </div>
+    </div>
+    <div id="toast" role="status" hidden></div>
+    <dialog id="dialog">
+      <form method="dialog">
+        <h2 id="dlg-title"></h2>
+        <p id="dlg-body"></p>
+        <div class="actions">
+          <button value="cancel">Cancel</button
+          ><button value="confirm" class="primary">Confirm</button>
+        </div>
+      </form>
+    </dialog>
+    <script src="/app.js" defer></script>
+  </body>
+</html>

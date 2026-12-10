@@ -1,0 +1,387 @@
+#!/usr/bin/env node
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { parseArgs } from "node:util";
+import { Store } from "../src/store.mjs";
+import {
+  ensure,
+  Fault,
+  newFile,
+  readRegular,
+  privateRead,
+  safeError,
+  slug,
+  token,
+  tx,
+  integer,
+} from "../src/common.mjs";
+import { inspect, protect } from "../src/protect.mjs";
+import { validate, shadow } from "../src/policy.mjs";
+import { verify, sampleGuest } from "../src/verify.mjs";
+import { serveMCP } from "../src/mcp.mjs";
+import { loadSession, agentCall } from "../src/client.mjs";
+import { runGuest } from "../src/wasm.mjs";
+import { runContainer } from "../src/container.mjs";
+import { snapshot } from "../src/overview.mjs";
+import {
+  listen,
+  loadReport,
+  saveReport,
+  writeGrant,
+  infer,
+} from "../src/server.mjs";
+import { demo } from "../src/demo.mjs";
+import { seedOrders } from "../src/gateway.mjs";
+
+import { writeCheckpoint, checkCheckpoint } from "../src/checkpoint.mjs";
+import { upgradeCopy } from "../src/upgrade.mjs";
+
+const help = `EnvShield 0.2 • local credential broker
+Usage: envshield COMMAND [argument] [options]
+
+Quick start
+  demo                         Run the synthetic two-operation guest and one denial
+  dashboard                    Start the administrator UI on 127.0.0.1
+  verify | attack-test         Exercise defensive contracts on disposable fixtures
+  doctor                       Check runtime, permissions, audit chain and set-up
+
+Projects & vault
+  upgrade-copy V1_STATE --home NEW_STATE   Create a verified, separate v2 store
+  init                         Create an empty, default-deny project
+  scan | protect DIRECTORY     Preview migration. Append --apply to commit a protect
+  list                         Show reference metadata
+  add | rotate NAME            Read secret from private --input FILE (no terminal echo)
+  disable | enable NAME        Switch reference use
+  delete NAME --confirm        Delete a stored reference
+  checkpoint FILE              Write a signed audit checkpoint to separate storage
+  check-checkpoint FILE        Validate the recorded audit prefix
+  backup FILE                  New, encrypted project backup
+  restore FILE --recovery-key FILE [--apply]   Verify first, restore into empty names
+  demo-setup                   Install the synthetic service and orders fixture
+
+Authorization
+  policy                       Print the trusted current manifest
+  compile                      Suggest a candidate from trusted inventory
+  validate FILE                Check a portable manifest without approving
+  simulate FILE                Compare candidate grants and replay recorded operations
+  approve FILE --revision N    Install a reviewed policy and revoke existing sessions
+  grant --agent NAME           Mint a private session file; optionally --out FILE
+                               [--ops op1,op2] [--minutes N] [--cap N]
+  revoke ID                    Revoke a session
+  lockdown | resume            Stop admissions or allow issuing fresh grants
+  audit [--query TEXT]         Sanitized JSON timeline; use --out FILE for export
+  score                        Explain the health score
+  canary                       Show the synthetic decoy for this project
+  snapshot                     Print current dashboard state
+  hook DIRECTORY --apply       Install an optional Git pre-commit filename guard
+
+Agent integrations
+  request TOOL --session FILE [--args '{}']    Call the running broker over loopback
+  mcp --session FILE           Serve MCP over stdio, forwards to the running broker
+  run [GUEST.wasm] --session FILE              Trusted launch of an isolated guest
+  container IMAGE --session FILE [--runtime podman|docker]   Trusted offline image launch
+
+Common options: --home PRIVATE_DIR, --project NAME, --port 4317, --dry-run, --help
+Default project: demo. Default state: ~/.envshield. Default agent: developer-agent.
+--out FILE creates a new file. Existing output files are preserved.`;
+const opts = {};
+for (const k of [
+  "home",
+  "project",
+  "agent",
+  "input",
+  "out",
+  "ops",
+  "minutes",
+  "cap",
+  "session",
+  "port",
+  "args",
+  "revision",
+  "query",
+  "runtime",
+  "recovery-key",
+  "key-file",
+  "checkpoint",
+])
+  opts[k] = { type: "string" };
+for (const k of ["dry-run", "apply", "confirm", "help"])
+  opts[k] = { type: "boolean" };
+const emit = (v, file) => {
+  const out = JSON.stringify(v, null, 2) + "\n";
+  if (file) newFile(file, out);
+  else process.stdout.write(out);
+};
+async function main() {
+  const { positionals: pos, values: o } = parseArgs({
+    options: opts,
+    allowPositionals: true,
+  });
+  const [cmd, arg] = pos;
+  if (!cmd || cmd === "help" || o.help) {
+    console.log(help);
+    return;
+  }
+  const home = path.resolve(
+    o.home ??
+      process.env.ENVSHIELD_HOME ??
+      path.join(os.homedir(), ".envshield"),
+  );
+  const p =
+    o.project ??
+    (["scan", "protect"].includes(cmd) && arg
+      ? path.basename(path.resolve(arg)).toLowerCase()
+      : "demo");
+  ensure(slug(p), "invalid_project");
+  const port = Number(o.port ?? 4317);
+  ensure(integer(port, cmd === "dashboard" ? 0 : 1, 65535), "invalid_port");
+  if (cmd === "mcp" || cmd === "request") {
+    const bearer = loadSession(o.session);
+    const call = (r) => agentCall(port, bearer, r);
+    if (cmd === "mcp") await serveMCP(process.stdin, process.stdout, call);
+    else
+      emit(await call({ tool: arg, args: JSON.parse(o.args ?? "{}") }), o.out);
+    return;
+  }
+  const keyFile = o["key-file"] ?? process.env.ENVSHIELD_KEY_FILE;
+  const checkpoint = o.checkpoint ?? process.env.ENVSHIELD_CHECKPOINT;
+  function openStore() {
+    const store = new Store(home, { keyFile });
+    try {
+      if (checkpoint) checkCheckpoint(store, checkpoint);
+      return store;
+    } catch (e) {
+      store.close();
+      throw e;
+    }
+  }
+  if (cmd === "upgrade-copy") {
+    ensure(arg && o.home && !keyFile, "upgrade_requires_source_and_new_home");
+    return emit(await upgradeCopy(arg, home));
+  }
+  if (["protect", "scan"].includes(cmd)) {
+    ensure(arg, "project_directory_required");
+    const scan = inspect(arg, p);
+    if (!o.apply || o["dry-run"] || cmd === "scan")
+      return emit(scan.preview, o.out);
+    const rel = path.relative(scan.root, home);
+    ensure(
+      rel.startsWith(".." + path.sep) || path.isAbsolute(rel),
+      "broker_home_must_be_outside_project",
+    );
+    const st = openStore();
+    try {
+      emit(protect(st, scan), o.out);
+    } finally {
+      st.close();
+    }
+    return;
+  }
+  if (cmd === "hook") {
+    ensure(arg && o.apply, "explicit_apply_required");
+    const root = fs.realpathSync(arg),
+      git = path.join(root, ".git"),
+      hooks = path.join(git, "hooks");
+    ensure(
+      fs.lstatSync(git).isDirectory() && fs.lstatSync(hooks).isDirectory(),
+      "regular_git_hooks_directory_required",
+    );
+    newFile(
+      path.join(hooks, "pre-commit"),
+      fs.readFileSync(new URL("../scripts/pre-commit", import.meta.url)),
+    );
+    fs.chmodSync(path.join(hooks, "pre-commit"), 0o700);
+    return emit({ installed: true });
+  }
+  if (cmd === "validate") {
+    validate(JSON.parse(readRegular(arg)));
+    return emit({ valid: true });
+  }
+  const st = openStore();
+  try {
+    let result;
+    switch (cmd) {
+      case "demo":
+        result = await demo(st);
+        break;
+      case "demo-setup":
+        st.demoProject(p);
+        seedOrders(st, p);
+        result = { project: p, synthetic: true };
+        break;
+      case "dashboard":
+        await listen(st, port);
+        return;
+      case "verify":
+      case "attack-test": {
+        result = await verify();
+        saveReport(st, result);
+        if (result.checks.some((c) => c.status === "FAIL"))
+          process.exitCode = 1;
+        break;
+      }
+      case "init":
+        tx(st.db, () => st.create(p));
+        result = { project: p, revision: st.project(p).revision };
+        break;
+      case "list":
+        st.project(p);
+        result = st.refs(p);
+        break;
+      case "policy":
+        result = st.project(p).policy;
+        break;
+      case "compile":
+        st.project(p);
+        result = infer(st, p);
+        break;
+      case "simulate":
+        result = shadow(
+          st.project(p).policy,
+          JSON.parse(readRegular(arg)),
+          st.audit(500).filter((e) => e.project === p),
+        );
+        break;
+      case "approve": {
+        const m = validate(JSON.parse(readRegular(arg)));
+        ensure(m.project === p, "wrong_project");
+        result = { revision: st.approve(m, Number(o.revision)) };
+        break;
+      }
+      case "grant":
+        result = writeGrant(
+          st,
+          p,
+          o.agent ?? "developer-agent",
+          {
+            ops: o.ops?.split(","),
+            minutes: o.minutes ? Number(o.minutes) : undefined,
+            cap: o.cap ? Number(o.cap) : undefined,
+          },
+          o.out,
+        );
+        return emit(result);
+      case "run":
+        result = await runGuest(st, loadSession(o.session), arg ?? sampleGuest);
+        break;
+      case "container":
+        result = await runContainer(st, loadSession(o.session), arg, o.runtime);
+        break;
+      case "revoke":
+        st.revoke(arg);
+        result = { revoked: true };
+        break;
+      case "lockdown":
+      case "resume":
+        st.lock(cmd === "lockdown");
+        result = { locked: st.locked() };
+        break;
+      case "add":
+      case "rotate": {
+        st.project(p);
+        const mock = arg === "MOCK_API_KEY";
+        ensure(!mock || cmd === "rotate", "reserved_mock_key");
+        const b = mock
+          ? Buffer.from("es_demo_" + token())
+          : privateRead(o.input, 8192);
+        try {
+          if (cmd === "rotate")
+            ensure(
+              st.refs(p).some((r) => r.reference.endsWith("/" + arg)),
+              "unknown_reference",
+            );
+          tx(st.db, () =>
+            st.put(p, arg, mock ? b : b.toString().replace(/\r?\n$/, ""), {
+              replace: cmd === "rotate",
+              synthetic: mock,
+            }),
+          );
+        } finally {
+          b.fill(0);
+        }
+        result = { updated: true };
+        break;
+      }
+      case "delete":
+      case "enable":
+      case "disable":
+        ensure(cmd !== "delete" || o.confirm, "explicit_confirmation_required");
+        st.changeRef(p, arg, cmd);
+        result = { updated: true };
+        break;
+      case "backup":
+        result = { count: st.backup(p, arg) };
+        break;
+      case "restore":
+        result = st.restore(arg, o["recovery-key"], !!o.apply && !o["dry-run"]);
+        break;
+      case "audit":
+        result = st
+          .audit(-1)
+          .filter(
+            (e) =>
+              (!o.project || e.project === p) &&
+              (!o.query || JSON.stringify(e).includes(o.query)),
+          );
+        break;
+      case "canary":
+        result = st.canary(p);
+        break;
+      case "snapshot":
+        result = snapshot(st, p, loadReport(st));
+        break;
+      case "score":
+        result = snapshot(st, p, loadReport(st)).health;
+        break;
+      case "checkpoint":
+        result = writeCheckpoint(st, arg);
+        break;
+      case "check-checkpoint":
+        result = checkCheckpoint(st, arg);
+        break;
+      case "doctor":
+        result = {
+          node: process.version,
+          platform: process.platform,
+          architecture: process.arch,
+          privateStore: true,
+          schema: 2,
+          keyFile: st.keyFile,
+          auditIntegrity: st.verifyAudit(),
+          locked: st.locked(),
+          projects: st.all("SELECT id,revision FROM projects"),
+          guest: "numeric WebAssembly",
+          dashboardBind: "127.0.0.1",
+        };
+        break;
+      default:
+        throw new Fault("unknown_command_see_help");
+    }
+    emit(result, o.out);
+  } finally {
+    st.close();
+  }
+}
+main().catch((e) => {
+  let reason = safeError(e);
+  if (reason === "internal_error") {
+    const mapped = {
+      EEXIST: "output_exists",
+      ENOENT: "file_or_directory_missing",
+      EPERM: "operating_system_permission_denied",
+      EADDRINUSE: "port_in_use",
+      EACCES: "permission_denied",
+      ERR_PARSE_ARGS_UNKNOWN_OPTION: "unknown_option_see_help",
+      ERR_PARSE_ARGS_INVALID_OPTION_VALUE: "missing_option_value",
+    };
+    reason =
+      mapped[e.code] ??
+      (e instanceof SyntaxError
+        ? "invalid_json_or_format"
+        : "invalid_input_or_system_error");
+  }
+  console.error("EnvShield • " + reason);
+  process.exitCode = 1;
+});

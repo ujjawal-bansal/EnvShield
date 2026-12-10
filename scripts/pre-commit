@@ -1,0 +1,8 @@
+#!/usr/bin/env node
+(async()=>{
+const {spawnSync}=await import('node:child_process');
+const r=spawnSync('git',['diff','--cached','--name-only','--diff-filter=ACMR','-z'],{encoding:'utf8'});
+if(r.status!==0) process.exit(1);
+const bad=r.stdout.split('\0').some(p=>/(^|\/)(\.env($|\.)|master\.key$)|\.(session|ticket|vault)$/.test(p)&&!/(^|\/)\.env\.(example|references)$/.test(p));
+if(bad){console.error('EnvShield: remove protected files from the staged changes.');process.exit(1);}
+})().catch(()=>{process.exitCode=1;});

@@ -1,0 +1,21 @@
+// Disposable TLS fixture; only inherited socket 3 is accepted.
+import fs from "node:fs";
+import https from "node:https";
+import net from "node:net";
+const [key, cert] = process.argv.slice(2);
+const server = https.createServer(
+  { key: fs.readFileSync(key), cert: fs.readFileSync(cert) },
+  (req, res) => {
+    const ok =
+      req.method === "GET" &&
+      req.url === "/user" &&
+      req.headers.host === "api.github.com" &&
+      req.headers.authorization === "Bearer synthetic-transport-key";
+    res.writeHead(ok ? 200 : 403, { connection: "close" });
+    res.end(JSON.stringify({ type: "User", extra: "discard-this-field" }));
+  },
+);
+server.emit(
+  "connection",
+  new net.Socket({ fd: 3, readable: true, writable: true }),
+);

@@ -1,0 +1,65 @@
+# Local API and operation contract
+
+The broker binds IPv4 loopback on port 4317 by default. The Host header must exactly match the declared loopback address and port. A browser Origin, when supplied, must match that origin. JSON requests use application/json. The server rejects request bodies above 32 KiB. Denied requests receive a JSON error code and HTTP 403. The HTTP listener caps concurrent agent requests at 16 and returns 429 with Retry-After when saturated. The agent cap applies to one server process; the socket limit is 64 across all routes. Only bundled assets are public. The service disables caching and framing.
+
+| Route | Authorization | Input or response |
+|---|---|---|
+| GET / | Public | Dashboard shell. The code and style assets are available at /app.js and /style.css |
+| GET /api/state?project=demo | Admin ticket | Inventory, policy, usage, synthetic canary, checks, recent events and report |
+| POST /api/admin | Admin ticket | JSON with action and its typed arguments |
+| POST /api/agent | Session bearer | JSON with tool and args; returns the projected result |
+
+The launcher writes a fresh private ticket for each server process. Select it in the dashboard. It lives only in page memory and expires when the server exits. Each agent session holds a different random 256-bit capability. Only its SHA-256 digest is kept in the broker database. A private grant file carries the bearer to the trusted launcher or agent-only identity. Do not commit either file.
+
+## Agent tools
+
+| Tool | Arguments | Result or restriction |
+|---|---|---|
+| session_status | {} | Session ID, project, expiry, revision, operations and remaining capacities |
+| list_references | {} | Names and availability for this task's credential-bearing operations |
+| check_reference | reference | Boolean availability for this task; monitored synthetic decoys trigger their configured action |
+| check_permission | operation | Boolean grant decision for a named operation. Runtime limits are checked at admission |
+| payment_status | id, integer 1–3 | status equal to paid, pending or declined. Fixed GET /v1/payments/:id over a private channel |
+| list_orders | limit, integer 1–5 | Bounded synthetic id/status rows, sorted by ID |
+| github_identity | {} | accountType equal to User, Organization or Bot. Optional GET https://api.github.com/user and the GITHUB_TOKEN binding |
+
+Extra fields are rejected. Common outcomes include policy_denied, reference_unavailable, invalid_arguments, session_expired, session_revoked, rate_limit, session_quota, daily_quota, budget_exhausted, lockdown, canary_detected, redirect_blocked, upstream_schema and upstream_denied. Invalid bearers cannot enumerate projects.
+
+Example request and response:
+
+```json
+{"tool":"payment_status","args":{"id":1}}
+```
+
+```json
+{"status":"paid"}
+```
+
+## Administration
+
+| Action | Additional fields | Effect |
+|---|---|---|
+| compile | project | Suggest a manifest from recognized reference names and an available synthetic database |
+| shadow | project, policy | Compare candidate grants and limits, replay the available operation window |
+| approve | project, policy, expected | Install the candidate at the expected revision and revoke project sessions |
+| grant | project, agent; optional ops, minutes, cap | Create an owner-only session file. Returns its path and ID |
+| revoke | session | Revoke the specified session |
+| disable or enable | project, name | Toggle future use of the reference |
+| lockdown or resume | none | Globally revoke and pause, or allow fresh grants |
+| verify | none | Run isolated disposable checks, persist the sanitized report |
+
+The timeline shows the latest project events from a bounded recent window. CLI audit exports the complete recorded history. The dashboard updates the overview, timeline and alerts every ten seconds. Reports and audit exports are generated locally. Shadow mode models full policy grants from admitted and comparable denied operations in its trace. It cannot reconstruct truncated history, upstream outcomes or task-specific narrowing. Replay never performs an external operation.
+
+## Storage
+
+| Table | Contents |
+|---|---|
+| projects and history | Project ID, trusted manifest JSON, revisions |
+| workspaces | Trusted registration of a protected root for local health checks |
+| secrets | Project, reference name, AES-GCM record, enabled flag, synthetic mock verifier |
+| sessions | Hashed capability, project, agent, expiry, revocation flag, task ops and hard cap |
+| uses | UTC timestamp, session, project, reserved simulated units |
+| events | Ordered, HMAC-authenticated allowlisted event JSON |
+| settings | Global lockdown flag |
+
+Schema 2 adds signed current policies, the store identity, key proof and authenticated audit head. The original schema is src/001.sql; src/integrity.mjs applies the versioned changes transactionally. Future migrations must advance user_version transactionally. A newer on-disk schema is rejected. The synthetic database has its own file and orders(id INTEGER PRIMARY KEY, status TEXT NOT NULL).

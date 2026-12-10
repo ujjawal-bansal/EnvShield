@@ -1,0 +1,22 @@
+{
+  "name": "envshield-local",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=24.10.0"
+  },
+  "bin": {
+    "envshield": "bin/envshield.mjs"
+  },
+  "scripts": {
+    "demo": "node bin/envshield.mjs demo",
+    "dashboard": "node bin/envshield.mjs dashboard",
+    "test": "node --test test/*.test.mjs",
+    "verify": "node bin/envshield.mjs verify",
+    "bench": "node scripts/bench.mjs",
+    "test:host": "node --test integration/host.test.mjs",
+    "test:container": "node --test integration/container.test.mjs"
+  }
+}

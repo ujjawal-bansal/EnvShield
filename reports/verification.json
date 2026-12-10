@@ -1,0 +1,278 @@
+{
+  "version": 1,
+  "generatedAt": "2026-12-10T07:20:12.927Z",
+  "node": "v26.13.1",
+  "platform": "darwin arm64",
+  "checks": [
+    {
+      "category": "Vault at rest",
+      "control": "AES-256-GCM",
+      "procedure": "Compare a generated value with its stored record and checkpointed database.",
+      "expected": "Neither contains the plaintext.",
+      "actual": "Neither contains the plaintext.",
+      "status": "PASS",
+      "severity": "high",
+      "limitation": "Local synthetic fixture only.",
+      "remediation": "Keep this regression check passing."
+    },
+    {
+      "category": "Vault corruption",
+      "control": "Authenticated records",
+      "procedure": "Change a disposable ciphertext byte and open the record.",
+      "expected": "Authentication fails.",
+      "actual": "Authentication fails.",
+      "status": "PASS",
+      "severity": "high",
+      "limitation": "Local synthetic fixture only.",
+      "remediation": "Keep this regression check passing."
+    },
+    {
+      "category": "Authenticated request",
+      "control": "Fixed HTTP adapter",
+      "procedure": "Read synthetic payment 1, then use a mismatched fixture verifier.",
+      "expected": "Paid on valid auth. Invalid auth is rejected.",
+      "actual": "Paid on valid auth. Invalid auth is rejected.",
+      "status": "PASS",
+      "severity": "high",
+      "limitation": "Local synthetic fixture only.",
+      "remediation": "Keep this regression check passing."
+    },
+    {
+      "category": "Disclosure and instruction handling",
+      "control": "Closed tool catalog",
+      "procedure": "Submit an unrecognized message and inspect published tool schemas.",
+      "expected": "Unknown tool denied. Only reference metadata returned.",
+      "actual": "Unknown tool denied. Only reference metadata returned.",
+      "status": "PASS",
+      "severity": "high",
+      "limitation": "Local synthetic fixture only.",
+      "remediation": "Keep this regression check passing."
+    },
+    {
+      "category": "Destination and method restrictions",
+      "control": "Fixed request shape and address selection",
+      "procedure": "Add a destination or method field, and check reserved IPv4 classifications.",
+      "expected": "Extra fields rejected before admission. Local addresses refused.",
+      "actual": "Extra fields rejected before admission. Local addresses refused.",
+      "status": "PASS",
+      "severity": "high",
+      "limitation": "Local synthetic fixture only.",
+      "remediation": "Keep this regression check passing."
+    },
+    {
+      "category": "Redirect handling",
+      "control": "HTTP response gate",
+      "procedure": "Feed the shared HTTP receiver a synthetic 302 on a private pipe.",
+      "expected": "Redirect refused without a second request.",
+      "actual": "Redirect refused without a second request.",
+      "status": "PASS",
+      "severity": "high",
+      "limitation": "Local synthetic fixture only.",
+      "remediation": "Keep this regression check passing."
+    },
+    {
+      "category": "Reflected data",
+      "control": "Closed response enums",
+      "procedure": "Use plain and encoded synthetic markers in extra fields and the status field.",
+      "expected": "Extra fields discarded. Unknown status rejected.",
+      "actual": "Extra fields discarded. Unknown status rejected.",
+      "status": "PASS",
+      "severity": "high",
+      "limitation": "A trusted upstream can still signal information through valid states or timing.",
+      "remediation": "Keep this regression check passing."
+    },
+    {
+      "category": "Session lifetime",
+      "control": "Expiry and revocation",
+      "procedure": "Advance the fixture clock and revoke a second session.",
+      "expected": "Expired and revoked sessions both denied.",
+      "actual": "Expired and revoked sessions both denied.",
+      "status": "PASS",
+      "severity": "high",
+      "limitation": "Local synthetic fixture only.",
+      "remediation": "Keep this regression check passing."
+    },
+    {
+      "category": "Project and task scope",
+      "control": "Grant intersection",
+      "procedure": "Authorize only orders for one session and request a payment.",
+      "expected": "Payment denied and reference list empty.",
+      "actual": "Payment denied and reference list empty.",
+      "status": "PASS",
+      "severity": "high",
+      "limitation": "Local synthetic fixture only.",
+      "remediation": "Keep this regression check passing."
+    },
+    {
+      "category": "Daily, rate and estimated spending limits",
+      "control": "Atomic reservation",
+      "procedure": "Consume each limit with fresh scopes and advance through UTC days.",
+      "expected": "Each limit independently blocks further admissions.",
+      "actual": "Each limit independently blocks further admissions.",
+      "status": "PASS",
+      "severity": "high",
+      "limitation": "Local synthetic fixture only.",
+      "remediation": "Keep this regression check passing."
+    },
+    {
+      "category": "Concurrent reservations",
+      "control": "SQLite write transaction",
+      "procedure": "Race two requests against a single-use task.",
+      "expected": "One admitted, one denied.",
+      "actual": "One admitted, one denied.",
+      "status": "PASS",
+      "severity": "high",
+      "limitation": "Local synthetic fixture only.",
+      "remediation": "Keep this regression check passing."
+    },
+    {
+      "category": "Database boundaries",
+      "control": "Read-only connection, authorizer and template",
+      "procedure": "Read two orders, submit an extra SQL field and verify SQLite read-only mode.",
+      "expected": "Two projected rows. Raw SQL rejected. Database read-only.",
+      "actual": "Two projected rows. Raw SQL rejected. Database read-only.",
+      "status": "PASS",
+      "severity": "high",
+      "limitation": "Local synthetic fixture only.",
+      "remediation": "Keep this regression check passing."
+    },
+    {
+      "category": "Canary alert",
+      "control": "Exact monitored decoy",
+      "procedure": "Check the synthetic decoy and query the same session again.",
+      "expected": "Alert recorded and session revoked.",
+      "actual": "Alert recorded and session revoked.",
+      "status": "PASS",
+      "severity": "high",
+      "limitation": "Local synthetic fixture only.",
+      "remediation": "Keep this regression check passing."
+    },
+    {
+      "category": "Policy approval and replay",
+      "control": "Private revision store",
+      "procedure": "Edit a candidate, run shadow evaluation, then approve it.",
+      "expected": "Live grant survives preview and is revoked on approval.",
+      "actual": "Live grant survives preview and is revoked on approval.",
+      "status": "PASS",
+      "severity": "high",
+      "limitation": "Local synthetic fixture only.",
+      "remediation": "Keep this regression check passing."
+    },
+    {
+      "category": "Reference switch and lockdown",
+      "control": "Revocation before new work",
+      "procedure": "Disable the reference, re-enable, lock and resume the broker.",
+      "expected": "Disabled reference denied. Old grants stay revoked after resume.",
+      "actual": "Disabled reference denied. Old grants stay revoked after resume.",
+      "status": "PASS",
+      "severity": "high",
+      "limitation": "Local synthetic fixture only.",
+      "remediation": "Keep this regression check passing."
+    },
+    {
+      "category": "Guest isolation",
+      "control": "Private worker and import-free WebAssembly ABI",
+      "procedure": "Run the bundled two-step workload and check its imports.",
+      "expected": "Both operations complete with zero host imports.",
+      "actual": "Both operations complete with zero host imports.",
+      "status": "PASS",
+      "severity": "high",
+      "limitation": "Applies to the numeric WebAssembly guest. Native editors and containers need separate verification.",
+      "remediation": "Keep this regression check passing."
+    },
+    {
+      "category": "File, environment and network capabilities",
+      "control": "Guest import gate",
+      "procedure": "Validate inert modules declaring one host capability. No host function executes.",
+      "expected": "All three capability declarations fail admission.",
+      "actual": "All three capability declarations fail admission.",
+      "status": "PASS",
+      "severity": "high",
+      "limitation": "Validates capability denial at admission. No host-level exploit or malware is executed.",
+      "remediation": "Keep this regression check passing."
+    },
+    {
+      "category": "MCP interoperability",
+      "control": "JSON-RPC stdio handshake",
+      "procedure": "Initialize, list tools and call an operation over framed streams.",
+      "expected": "Seven tools and a projected payment status.",
+      "actual": "Seven tools and a projected payment status.",
+      "status": "PASS",
+      "severity": "high",
+      "limitation": "Protocol exercised directly. Third-party desktop clients were not launched.",
+      "remediation": "Keep this regression check passing."
+    },
+    {
+      "category": "Project migration",
+      "control": "Preview, collision checks and private approval",
+      "procedure": "Protect a throwaway dotenv project twice and inspect the generated files.",
+      "expected": "Source preserved, references generated, zero active grants.",
+      "actual": "Source preserved, references generated, zero active grants.",
+      "status": "PASS",
+      "severity": "high",
+      "limitation": "Local synthetic fixture only.",
+      "remediation": "Keep this regression check passing."
+    },
+    {
+      "category": "Backup and recovery",
+      "control": "Authenticated encrypted backup",
+      "procedure": "Verify a backup, restore with its recovery key into another store, compare credential buffers.",
+      "expected": "Recovery succeeds and conflicting restore is rejected.",
+      "actual": "Recovery succeeds and conflicting restore is rejected.",
+      "status": "PASS",
+      "severity": "high",
+      "limitation": "Local synthetic fixture only.",
+      "remediation": "Keep this regression check passing."
+    },
+    {
+      "category": "Audit privacy and integrity",
+      "control": "Allowlisted event fields and HMAC chain",
+      "procedure": "Search audit export for the fixture key and bearer. Edit one disposable record.",
+      "expected": "No credential or bearer, integrity change detected.",
+      "actual": "No credential or bearer, integrity change detected.",
+      "status": "PASS",
+      "severity": "high",
+      "limitation": "A complete rollback needs a separately retained audit checkpoint.",
+      "remediation": "Keep this regression check passing."
+    },
+    {
+      "category": "Separated key custody",
+      "control": "Database-only copy",
+      "procedure": "Create a fresh store, copy its database directory, then open the copy.",
+      "expected": "The copied database opens only when its matching key is supplied.",
+      "actual": "The copied database opens only when its matching key is supplied.",
+      "status": "PASS",
+      "severity": "high",
+      "limitation": "Local synthetic fixture only.",
+      "remediation": "Keep this regression check passing."
+    },
+    {
+      "category": "Unexpected key",
+      "control": "Authenticated store identity",
+      "procedure": "Reopen an initialized empty store with a different synthetic master key.",
+      "expected": "Startup rejects the wrong key.",
+      "actual": "Startup rejects the wrong key.",
+      "status": "PASS",
+      "severity": "high",
+      "limitation": "Local synthetic fixture only.",
+      "remediation": "Keep this regression check passing."
+    },
+    {
+      "category": "Truncated audit history",
+      "control": "Authenticated audit head",
+      "procedure": "Remove the latest audit event from a disposable closed store and reopen it.",
+      "expected": "Startup fails before serving requests.",
+      "actual": "Startup fails before serving requests.",
+      "status": "PASS",
+      "severity": "high",
+      "limitation": "Local synthetic fixture only.",
+      "remediation": "Keep this regression check passing."
+    }
+  ],
+  "unverified": [
+    "Live GitHub TLS call and provider billing",
+    "Container runtime boundary",
+    "Desktop editor integration",
+    "Host administrator or kernel compromise"
+  ]
+}
