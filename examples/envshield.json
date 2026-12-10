@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "project": "demo",
+  "references": ["envshield://demo/MOCK_API_KEY"],
+  "agents": { "developer-agent": ["payments.status", "orders.list"] },
+  "limits": {
+    "minutes": 30,
+    "requests": 20,
+    "perMinute": 10,
+    "daily": 80,
+    "budget": 40
+  },
+  "canaryAction": "revoke"
+}
