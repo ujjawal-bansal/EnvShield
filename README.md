@@ -1,0 +1,199 @@
+# EnvShield
+
+**Let AI do the work, not own your secrets.**
+
+EnvShield lets a developer authorize an agent to perform a particular job without giving it the underlying API key. A short-lived grant might allow a payment lookup and five read-only database queries. The broker owns the credential, validates each operation, calls the service and returns a small, typed result.
+
+The local demonstration costs **₹0**, works offline after Node is installed and needs no npm dependencies. It includes an authenticated synthetic payment service, a separate orders database, an isolated deterministic agent and an administrator dashboard. This is an engineering release with a documented trust model and recorded test results. Production deployment needs independent review.
+
+## Release 0.2.0
+
+For a fresh Mac installation, extract the whole ZIP and double-click **Start-EnvShield.command** inside it. The launcher opens the broker on port 4318 with a separate state directory. [Operating guide, v1 copy upgrade and deployment checks](docs/OPERATIONS.md).
+
+New stores keep their raw key in a separate private directory. Startup validates the database's key binding, the ordered audit log, its authenticated head and signed current policies. An operator-supplied checkpoint can also detect a full database rollback. Use a dedicated OS identity when deploying these controls.
+
+## Run the project
+
+Use macOS or Linux with **Node.js 24.10 or later** and npm. The delivered build was exercised on Apple Silicon with Node 26.13.1. Check the version from a terminal in the extracted EnvShield directory.
+
+```sh
+node --version
+npm run demo
+npm test
+npm run verify
+npm run dashboard
+```
+
+The demo creates private state in ~/.envshield, registers a synthetic project, authorizes one task, retrieves payment 1 and two order rows, records a denied operation and revokes its task. The expected payment result is paid. The expected order states are paid and pending. No provider token is required. For an independent rehearsal, set ENVSHIELD_HOME to a new private directory outside your checkout. Repeated runs against the same home consume the same daily budgets.
+
+Open **http://127.0.0.1:4317** and select the private dashboard ticket file whose path the command prints. Stop the process with Ctrl+C. An optional alternate port is available with npm run dashboard -- --port 4318. Pass the same port to request or mcp. The browser sends the ticket only to the local admin API and retains it in page memory.
+
+**Open [the recorded dashboard](reports/EnvShield-Demo.html)** directly in a browser to explore a synthetic session without starting a server. Its graphs and decisions come from actual broker operations on a scripted fixture clock. It has working navigation, filtering, theme selection and exports. Mutations require the live console.
+
+On a MacBook Air M1, use a native arm64 build of Node. No compiler, Xcode project, GPU, container VM, account, billing card, cloud deployment or model download is needed. All examples below use envshield as shorthand for node bin/envshield.mjs. Running ./bin/envshield.mjs directly also works from the extracted repository on POSIX systems.
+
+## What is implemented
+
+| Area | Working behavior |
+|---|---|
+| Encrypted vault | Per-project AES-256-GCM records, authenticated reference bindings, safe inventory, add/rotate/disable/delete, encrypted backups and key-assisted recovery |
+| Project migration | Recursive bounded dotenv discovery, dry-run, no-clobber import, opaque references, Git ignore rules, opt-in Git hook and an inert MCP configuration example |
+| Permission compiler | Deterministic candidates from recognized variable names and the configured fixture database. Explicit admin approval installs a private trusted revision |
+| Task authorization | Project, agent and operation scope; bounded lifetime, optional narrower grants, revocation and global lockdown |
+| Network and DB gateways | Closed HTTP and SQL templates, response enums, read-only SQLite with an authorizer, bound parameters, row cap and worker deadline |
+| Budget firewall | Atomic request reservation, session cap, rolling rate, UTC daily quota, simulated spending, quota alerts |
+| Monitoring | Chronological HMAC-chained events, searchable audit export, monitored synthetic canaries and configurable revocation |
+| Policy simulation | Grant differences, changed limits, recorded operation replay, unused-grant review and revision history |
+| Agent interfaces | Isolated local Wasm guest, stdio MCP, loopback JSON API, deterministic demo agent, experimental native-container relay |
+| Assurance | Disposable defensive verification fixtures, downloadable reports, configuration score with weighted evidence and real remediation steps |
+| Dashboard | Dark/light responsive interface for projects, references, agents, timelines, budgets, policies, compilation, replay, controls, integrations and health |
+
+The first optional external adapter supports a genuine GitHub token through a fixed authenticated identity lookup. Only the account type is returned. This adapter was reviewed and its shared response and destination controls were tested offline. No live credential or external API call was used in delivery. Other imported credentials remain inventory until a trusted adapter is implemented. The two local adapters demonstrate the complete path.
+
+## Why EnvShield exists
+
+Encrypted dotenv files solve a storage problem. An application that receives a decrypted environment can read its values. A coding agent with a shell can often do the same. EnvShield gives the task an operation vocabulary. The broker controls the destination, authentication header, argument range and response fields for each operation. This works naturally for repeatable, bounded tasks such as checking a payment state. It deliberately requires adapter engineering for new services.
+
+The combination worth evaluating is a small offline demonstration of **operation-level delegation, projected responses, policy replay and repeatable enforcement evidence**. Credential brokering, secret references, time-limited grants and agent proxies all have precedents.
+
+## Competitor comparison
+
+This table compares documented workflows, without claiming feature exclusivity or pricing equivalence.
+
+| Existing tool | Documented capability | EnvShield's emphasis |
+|---|---|---|
+| Infisical / Agent Vault | Agent credential proxy, service bundles, egress policy and time-limited grants | A small typed operation catalog, offline mock and query gateways, explicit response projection and replayable verification fixtures. [Agent Vault](https://github.com/Infisical/agent-vault) |
+| HashiCorp Vault | Database secrets engines issue credentials with configurable roles and lifetimes | The demonstrated agent delegates a fixed query to a local read-only gateway. [Database secrets engine](https://developer.hashicorp.com/vault/docs/secrets/databases) |
+| Doppler | CLI and SDK delivery of application secrets | Mediated agent operations with task quotas and bounded responses. [Secrets access](https://docs.doppler.com/docs/accessing-secrets) |
+| dotenvx | Dotenv encryption, key custody and agent-related controls | A private broker enforces the service template even if the agent edits a project manifest. [Documentation](https://dotenvx.com/docs/) |
+| Varlock | Declarative sensitive environment schema and domain-scoped proxy integrations | Session-specific operation quotas, SQL projection and observed-event shadow simulation. [Varlock](https://varlock.dev/) |
+| 1Password | CLI references identify secret items and fields for integrations | References bind a credential to a specific broker operation, with per-use admission and monitoring. [Secret references](https://developer.1password.com/docs/cli/secret-references/) |
+
+## Architecture
+
+```mermaid
+flowchart TD
+  Admin[Trusted developer] -->|review and approve| Policy[Private policy and session store]
+  Guest[Isolated guest] -->|numeric task selection| Broker[Credential broker]
+  Client[MCP client] -->|typed operation| Broker
+  Policy --> Broker
+  Vault[Encrypted vault] --> Broker
+  Broker -->|fixed HTTP request| Pay[Synthetic payment service]
+  Broker -->|bounded query| DB[Read-only orders worker]
+  Broker -->|optional fixed TLS request| GitHub[GitHub identity]
+  Broker --> Audit[Authenticated activity log]
+```
+
+```mermaid
+flowchart TD
+  Call[Agent tool call] --> Session{Grant active?}
+  Session -->|No| Deny[Record denial]
+  Session -->|Yes| Scope{Operation and arguments allowed?}
+  Scope -->|No| Deny
+  Scope -->|Yes| Budget{Reserve quota}
+  Budget -->|Denied| Deny
+  Budget -->|Admitted| Run[Execute fixed template]
+  Run --> Check{Output and session valid?}
+  Check -->|No| Deny
+  Check -->|Yes| Result[Return projected data]
+```
+
+## Why This Technology Stack?
+
+| Decision | Rationale and alternatives | Tradeoffs, security and performance | License and cost |
+|---|---|---|---|
+| Node.js native ESM for broker, CLI, MCP and tests | One runtime supplies OpenSSL bindings, HTTP/TLS, child processes, SQLite and a test runner. Python is viable but typically needs an additional AEAD package. Go and Rust offer compact binaries; a portable SQLite and crypto build adds packaging work. Java's runtime and build ecosystem add weight for this local utility. | Straightforward Apple Silicon install and no runtime package fetches. Synchronous SQLite serializes short writes. The event loop and garbage-collected strings limit throughput and memory erasure. | Node core is MIT with bundled third-party notices. No paid license or service. |
+| Browser-native HTML, CSS and JavaScript | A task console can render from a small JSON snapshot. React, Vue and Svelte would add a build chain and more dependencies for the same local controls. | Responsive layouts, CSP-compatible rendering and no CDN calls. DOM updates and accessibility need direct maintenance. Previews can be exported into one file. | Project code under MIT. No hosted assets or subscription. |
+| SQLite via node:sqlite | A local transaction is sufficient for atomic quota reservation, policy approvals and event ordering. PostgreSQL offers role-based administration but needs another daemon. | File ownership, read-only connections, authorizer callbacks and indexed usage queries. WAL improves concurrency; a single writer and local storage limit horizontal scale. Large audit histories eventually require archival. | SQLite public domain; included Node binding. |
+| AES-256-GCM, HKDF-SHA256, HMAC-SHA256 and random opaque capabilities | Use the runtime's established crypto and TLS libraries. A managed KMS adds an online dependency. libsodium would be another sensible implementation with an extra native package. Stored bearer digests allow immediate revocation, which a self-contained JWT would still need server state to support. | Random 96-bit nonces and authenticated reference names detect record changes. Key possession controls recovery. Audit HMAC cannot attest an entire restored snapshot's freshness. | Standard runtime/OpenSSL components, with upstream notices. No external KMS charges. |
+| Structured HTTP adapters and TLS | Fixed host, method, route and response schema replace the need for a generic MITM proxy or local CA. Local mock HTTP uses an inherited anonymous channel. | Limits agent-selected destinations and reflected output. Every new service needs an explicit adapter. Mock child startup adds latency. | Node networking and OS trust store, no proxy vendor or hosting charge. |
+| Numeric WebAssembly guest; optional Podman/Docker | Capability-free Wasm can exercise enforceable isolation without kernel setup. Native per-OS sandboxes diverge across macOS and Linux. Containers can run broader workloads, with a local VM on macOS. | The verified guest has no host imports. Native plugins and editors do not inherit this property. Container tests require an installed runtime. | Built-in WebAssembly. Podman is open source. No Docker Desktop subscription is required. |
+| Minimal initialization-era MCP stdio | A small tools-only surface avoids an external SDK dependency for the offline build. Official SDKs simplify broader protocol support and are a sensible migration path. | Explicit bounded framing and integration tests. The project owns version negotiation and future protocol maintenance. | JSON-RPC over stdio; MIT implementation, no model subscription. |
+| node:test, disposable fixtures, local deployment | Unit, integration and process-level CLI tests share the runtime. Hosted CI, browser farms and cloud databases are optional. | Results are reproducible without credentials; the absence of real-provider and installed-editor tests limits compatibility claims. | Local test runner, zero recurring cost. |
+
+[Node cryptography](https://nodejs.org/api/crypto.html) · [Node SQLite authorizer](https://nodejs.org/api/sqlite.html) · [WebAssembly security model](https://webassembly.org/docs/security/) · [Architecture decisions](docs/adr/)
+
+## Protect an existing project
+
+Use a trusted terminal with the agent stopped. Keep the broker installation and private state outside the repository you give to an agent.
+
+```sh
+./bin/envshield.mjs protect ./my-project --project my-project --dry-run
+./bin/envshield.mjs protect ./my-project --project my-project --apply
+./bin/envshield.mjs validate ./my-project/envshield.json
+./bin/envshield.mjs simulate ./my-project/envshield.json --project my-project
+./bin/envshield.mjs approve ./my-project/envshield.json --project my-project --revision 0
+```
+
+Review the candidate manifest before the final command. On a fresh project, revision 0 means no approved work. Future approvals use the current revision from the dashboard or doctor. Approval revokes earlier grants for the project. Compiling a suggestion or editing the project copy has no live authorization effect. If the compiler finds no supported operation, it can legitimately produce an empty grant.
+
+Protect scans supported dotenv filenames and sensitive variable names. It recognizes simple single-line, quoted or unquoted assignments. Unsupported interpolation, escape syntax and conflicting definitions fail closed. Ignore rules and the optional hook guard filenames; the scanner is not a comprehensive secret scanner. Originals remain in place. Use a separate clean agent checkout and remove or move source plaintext only after verifying encrypted recovery. Re-running the same protect operation is supported. A mismatched output or changed existing secret stops migration. On a filesystem interruption, identical outputs can be reused on retry.
+
+To install the optional pre-commit filename guard in a regular Git worktree, run envshield hook ./my-project --apply. Existing hooks are preserved. Worktrees with a redirected hooks directory need a manually reviewed integration. A local hook can be bypassed and is not a historical secret scanner.
+
+## Example workflows
+
+**Delegate a five-minute task.** Run the commands inside a trusted shell. The grant command prints a file location and a session ID. The private file contains the bearer.
+
+```sh
+./bin/envshield.mjs demo-setup
+./bin/envshield.mjs grant --minutes 5 --cap 2 --ops payments.status,orders.list --out ~/.envshield/demo.session
+./bin/envshield.mjs run examples/task.wasm --session ~/.envshield/demo.session
+./bin/envshield.mjs audit --project demo --query operation
+```
+
+Use a fresh output name on a second grant. Keep real session files outside shared workspaces. The example places the session in the private default broker directory for the trusted local workload launcher.
+
+**Back up and recover.** The encrypted backup covers secret records and enabled flags. Preserve a separate protected copy of the original master key. Recreate policy, grants and audit history separately according to your recovery requirements.
+
+```sh
+./bin/envshield.mjs backup ./demo.vault --project demo
+./bin/envshield.mjs restore ./demo.vault --recovery-key ~/.envshield.keys/master.key
+./bin/envshield.mjs restore ./demo.vault --recovery-key ~/.envshield.keys/master.key --home ~/.envshield-recovery --apply
+```
+
+Choose a fresh private recovery directory outside any agent-accessible checkout for real data. Check the restored inventory, review a manifest and authorize a new session. Conflicting existing values abort the whole restoration.
+
+**Emergency response.** Lockdown blocks admissions across projects and revokes sessions. Disable a particular reference, review the timeline, rotate the real credential at its issuer and update the broker with an owner-only input file. Resume permits new grants. Old sessions stay revoked. In-flight requests may already have reached their service.
+
+## CLI reference
+
+| Commands | Purpose |
+|---|---|
+| init, scan, protect, hook, demo-setup | Project registration, discovery, migration, Git guard, synthetic service setup |
+| list, add, rotate, disable, enable, delete | Credential lifecycle. Add and rotate take a private input file, delete requires --confirm |
+| backup, restore | Create new encrypted backup, verify recovery, explicitly restore |
+| policy, compile, validate, simulate, approve | Export trusted policy, suggest, validate, compare trace and install approved revision |
+| grant, revoke, lockdown, resume | Create scoped tasks, terminate sessions and control global admission |
+| request, mcp, run, container | Loopback calls, stdio MCP, isolated numeric guest and optional offline native image |
+| dashboard, snapshot, audit, canary, score, doctor | Administration, exports, detection and explainable health checks |
+| demo, verify, attack-test | Free task demonstration and repeatable defensive contract suite |
+
+Run envshield --help for exact flags. Use --out FILE for no-clobber JSON exports where supported. The broker never offers a plaintext export command.
+
+## Evidence, performance and limitations
+
+- [Delivery validation](docs/VALIDATION.md) summarizes the executed CLI, HTTP and dashboard tests. [Security verification](reports/SECURITY-VERIFICATION.md) includes each procedure, expected outcome, observed result and remaining limitation. [Machine-readable results](reports/verification.json) can be downloaded from the live verification lab after a run.
+- [Benchmark results](reports/benchmark.json) record 20 measured calls per operation after one warm-up on the delivery host. Fresh child-process startup dominates local payment and database latency. This is a serial synthetic benchmark, not a production throughput estimate.
+- The published dashboard recording was produced from a real local fixture run. A normal TCP listener and Chromium GUI launch were disallowed in the delivery workspace. The dashboard HTTP server and its access controls were exercised through inherited local streams. A DOM harness exercised all 13 views, filters, theme switching, sign-in, compilation, shadow evaluation, grant creation and lockdown. Pixel layout remains unverified. No browser screenshot or completed editor certification is claimed.
+- The heuristic score awards points for authenticated active vault records, private files, explicit policy approval, finite quotas, audit integrity, passing local checks, a clean registered dotenv scan and a Git exclusion check. Session isolation needs independent deployment evidence and receives no automatic points. Each deduction and its weight appear in the dashboard. The score is a configuration aid.
+- Upstream status enums and bounded results reduce exposure. Malicious upstreams can still encode information through valid outputs, timing and failures. JSON strings and runtime buffers cannot be reliably erased. An administrator or compromised host can recover secrets. See [the threat model](docs/THREAT-MODEL.md) before handling real credentials.
+- Run locally under a dedicated POSIX account and keep private state off synced drives and outside source control. The API is a loopback service. Internet exposure, distributed brokers, unmanaged multi-tenant use, Windows ACL handling and production key custody require additional work.
+
+## Documentation and development
+
+[API and database schema](docs/API.md) · [MCP and agent setup](docs/INTEGRATIONS.md) · [Threat model](docs/THREAT-MODEL.md) · [Security reporting](SECURITY.md) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md) · [MIT license](LICENSE)
+
+```text
+bin/        Administrator CLI and agent entry points
+src/        Vault, policies, broker, adapters, audit, server and verification
+web/        Local dashboard assets
+isolation/  Optional native-container agent
+examples/   Portable policy and readable/compiled WebAssembly task
+test/       Unit, integration, CLI and HTTP regressions
+scripts/    Benchmark, recording builder and optional Git hook
+docs/       Architecture decisions, integration instructions and trust model
+reports/    Executed verification, benchmark and offline console
+```
+
+**Next development milestones** are a dedicated keychain-backed master-key provider, automated publication of independently protected checkpoints, a broader MCP compatibility matrix, native container boundary tests and additional reviewed service adapters. The current release does not require any of them to complete its included offline demonstration.

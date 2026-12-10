@@ -1,0 +1,16 @@
+# Changelog
+
+## 0.2.0 · 2026-12-10
+
+- Separated key storage, explicit externally provisioned binary keys and mandatory startup integrity verification.
+- Added copy-based schema upgrades, policy authentication, an authenticated audit head and external audit checkpoint verification.
+- Added bounded concurrent agent requests, a DNS deadline and offline TLS identity verification tests.
+- Added a side-by-side Mac launcher and native deployment smoke tests.
+
+## 0.1.0 · 2026-12-09
+
+- Initial offline-capable local broker, encrypted vault and scoped sessions.
+- Shipped mock payment HTTP, read-only synthetic orders and an optional GitHub identity adapter.
+- Added a verified numeric Wasm task, MCP stdio bridge and experimental native-container relay.
+- Added project protection, approved policy revisions, replay, quota controls, canary monitoring, health scoring and lockdown.
+- Added the local dashboard, recorded demo, disposable verification suite, CLI/HTTP regression tests and a reproducible benchmark.

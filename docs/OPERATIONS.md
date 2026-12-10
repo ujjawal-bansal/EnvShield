@@ -1,0 +1,64 @@
+# Operating EnvShield 0.2 on one trusted host
+
+**Release scope.** This build is a candidate for a supervised single-host pilot. The verified workload is a bounded WebAssembly guest. Native editor isolation, public hosting and shared multi-tenant administration require separate deployment work. Run the broker as a dedicated account, with its installation and private directories inaccessible to agent identities. Running a native editor with the broker owner's shell privileges gives that editor the owner's file access.
+
+## Start on macOS
+
+Extract the entire release folder. Double-click **Start-EnvShield.command** inside it. The launcher defaults to port 4318 and to a fresh, default-deny project in ~/.envshield-v2. Select the private ticket file printed in the terminal at http://127.0.0.1:4318. The standalone CLI retains port 4317 as its default. Pass --port 4318 to request and mcp when using this launcher. The optional ENVSHIELD_PORT and ENVSHIELD_HOME settings override the launcher's defaults.
+
+For the synthetic workload in that same store, use a second trusted terminal in the release folder.
+
+```sh
+ENVSHIELD_HOME="$HOME/.envshield-v2" npm run demo
+```
+
+## Key custody
+
+A new database at /private/path/state automatically gets an owner-only sibling directory /private/path/state.keys containing master.key. This keeps the raw key out of a database-directory copy. Both directories still rely on the broker's OS identity. Keep the key on a separately protected volume or supply an owner-only key from your existing secret provisioning process for stronger operational separation.
+
+For an externally provisioned key, set ENVSHIELD_KEY_FILE or use --key-file with the absolute path of a 32-byte binary file before first initialization. Its immediate parent must be owner-only. The path must lie outside the state tree. Supply the same key on every subsequent start. An absent or incorrect key stops startup. The doctor command reports the effective key path and schema. Protect recovery copies of the key separately from the backups they unlock.
+
+## Upgrade from 0.1
+
+Use a dedicated destination with an existing private parent. The source is opened read-only; the upgrade uses SQLite's backup API so committed WAL pages are included. The broker database is one consistent snapshot. Each synthetic orders database is snapshotted separately. Quiesce writes for a coordinated final cutover when multiple databases are in use.
+
+```sh
+./bin/envshield.mjs upgrade-copy /path/to/v1/private-state --home /path/to/new-v2-state
+./bin/envshield.mjs doctor --home /path/to/new-v2-state
+ENVSHIELD_HOME=/path/to/new-v2-state ./Start-EnvShield.command
+```
+
+The command requires a fresh destination and matching fresh sibling key directory. It preserves the source key under separated custody, validates the legacy audit chain, matches policies against recorded approvals, authenticates all copied ciphertext and revokes sessions in the copy. The source's grants and key remain operative on the old installation. At cutover, stop the old broker and issue fresh grants in v2. Changes made after the snapshot belong to the instance that accepted them. Retain one authoritative writer. A failed migration cleans newly allocated paths; existing directories are preserved. An interrupted migration with a .upgrading marker stays closed. Use a fresh destination for a retry.
+
+## Audit checkpoints and recovery
+
+On open, the broker validates its key binding, integrity chain, authenticated audit head and policy records before it opens a listener. The chain scan takes time proportional to the number of recorded events. Each grant or dispatch also authenticates the policy it loads. Normal audit appends advance the authenticated head in the same SQLite transaction.
+
+A self-consistent older copy of the entire database can pass its internal checks. To detect history falling behind a known point, keep an independently protected checkpoint.
+
+```sh
+./bin/envshield.mjs checkpoint /private/checkpoints/release-1.json --home /path/to/new-v2-state
+./bin/envshield.mjs check-checkpoint /private/checkpoints/release-1.json --home /path/to/new-v2-state
+ENVSHIELD_CHECKPOINT=/private/checkpoints/release-1.json ENVSHIELD_HOME=/path/to/new-v2-state ./Start-EnvShield.command
+```
+
+Create the checkpoint's parent directory first. Publish each revision under a new filename and retain the latest trusted copy outside the database tree. Set ENVSHIELD_CHECKPOINT in the trusted launcher. A missing, altered, foreign or unreached checkpoint blocks opening the broker through that launcher. This protects the recorded prefix. Rollback of changes after the most recent checkpoint remains possible. The operator must protect the checkpoint and its configuration from the same party able to restore the database.
+
+The existing backup and restore commands handle encrypted credential records. Use a consistent full database backup or a stopped filesystem copy for recovery of grants, quotas, policy history and audit events. Preserve the matching key through a different custody channel. Never copy just a live state.db while it is using WAL. On suspected compromise, stop admissions, revoke upstream credentials at their issuers and review independently retained evidence before resuming.
+
+## Deployment checks
+
+| Command | Exercises | Delivery status |
+|---|---|---|
+| npm test | Regression suite, cross-process quotas, startup integrity, copy upgrades, checkpoint rollback, real TLS over a private transport | Passed on macOS arm64 |
+| npm run verify | Disposable, credential-free control checks used by the dashboard | Passed |
+| npm run test:host | Native loopback listener, ticket sign-in, authenticated CLI operation, revocation and shutdown | Attempted here; execution sandbox denied listening on TCP |
+| npm run test:container | Offline local image, native relay, authorized payment and database task | Attempted here; no local Podman or Docker executable available |
+| Claude Code MCP connection check | Installed Claude Code 2.1.326 connected to the packaged stdio server using a temporary local config | Connected; an interactive model-driven task was outside the run |
+| Live provider call | Real GitHub token at the approved identity endpoint | Outside this run; external access needs an explicitly provisioned test credential |
+
+The optional container check expects the locally built envshield-agent:local image from docs/INTEGRATIONS.md. Set ENVSHIELD_RUNTIME=docker for a local Docker engine. The test uses the broker's normal launcher with image pulls disabled. Passing a functional task verifies that path only; review the target runtime's filesystem, process, privilege and networking boundaries independently.
+
+Node 24.10+ and a compatible POSIX host are required. The TLS regression uses the local openssl executable to generate ephemeral test certificates. The project carries no third-party npm runtime dependencies. Review current Node and OS security updates as part of deployment.
+
+[Node SQLite backup API](https://nodejs.org/api/sqlite.html) · [SQLite online backup semantics](https://www.sqlite.org/backup.html) · [OWASP secrets management](https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html)
