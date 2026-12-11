@@ -21,7 +21,9 @@ Replace /private/agent with an existing private directory you own. The guest fil
 3. Configure a client using absolute paths to Node, the installed EnvShield CLI and its session file. Keep these settings outside repositories an agent can modify. The project protection command emits an inert configuration example for review.
 4. Ask the agent to check the status of synthetic payment 1 and list the first two orders. It can inspect its remaining budget with session_status.
 
-The bridge implements the newline-delimited JSON-RPC initialization-era MCP protocol. It supports tools/list, tools/call, ping, the initialized notification, and version negotiation across the 2024-11-05, 2025-03-26, 2025-06-18 and 2025-11-25 revisions. Standard output carries protocol messages only. The automated test negotiated 2025-11-25 and called the mock service. Installed Claude Code 2.1.326 reported Connected in a disposable config. Native 2026-era discovery, live model-driven tool use and other installed clients were outside this run. Use a client supporting initialization-era stdio or its compatibility fallback.
+The bridge implements newline-delimited JSON-RPC over stdio. It supports tools/list, tools/call, ping, the initialized notification, and version negotiation across the 2024-11-05, 2025-03-26, 2025-06-18 and 2025-11-25 revisions. Standard output carries protocol messages only. The native host test starts the CLI bridge for each revision, lists the available tools and requests one synthetic order from a running broker. A final quota check accounts for all four calls and a payment lookup through the CLI.
+
+Installed Claude Code 2.1.326 reported Connected in a disposable config. Native 2026-era discovery, live model-driven tool use and other installed clients were outside this run. Use a client supporting initialization-era stdio or its compatibility fallback.
 
 ### Codex
 
@@ -80,6 +82,6 @@ podman build -f isolation/Containerfile -t envshield-agent:local .
 node bin/envshield.mjs container envshield-agent:local --session /private/agent/task.session
 ```
 
-A base image must already exist or be downloaded once. Runtime launch uses --pull=never. On Apple Silicon, Podman runs Linux containers in a local VM. The core demonstration uses neither Podman nor Docker. The container runner was not executed on the delivery host. No hosted AI runtime is included or required.
+A base image must already exist or be downloaded once. Runtime launch uses --pull=never. On Apple Silicon, Podman runs Linux containers in a local VM. The core demonstration uses the built-in WebAssembly guest. The Ubuntu CI job builds this image with Docker and checks the synthetic payment and order results.
 
 [Podman run options](https://docs.podman.io/en/latest/markdown/podman-run.1.html) · [Network isolation mode](https://docs.docker.com/engine/network/drivers/none/)

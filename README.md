@@ -8,7 +8,7 @@ The local demonstration costs **₹0**, works offline after Node is installed an
 
 ## Release 0.2.0
 
-For a fresh Mac installation, extract the whole ZIP and double-click **Start-EnvShield.command** inside it. The launcher opens the broker on port 4318 with a separate state directory. [Operating guide, v1 copy upgrade and deployment checks](docs/OPERATIONS.md).
+For a fresh Mac installation, extract the whole ZIP and double-click **Start-EnvShield.command** inside it. Open **http://127.0.0.1:4318**. Click **Choose file**, press **Command + Shift + G** and paste the full `.ticket` path printed in Terminal. Press Return to select it. [Operating guide, v1 copy upgrade and deployment checks](docs/OPERATIONS.md).
 
 New stores keep their raw key in a separate private directory. Startup validates the database's key binding, the ordered audit log, its authenticated head and signed current policies. An operator-supplied checkpoint can also detect a full database rollback. Use a dedicated OS identity when deploying these controls.
 
@@ -175,7 +175,7 @@ Run envshield --help for exact flags. Use --out FILE for no-clobber JSON exports
 
 - [Delivery validation](docs/VALIDATION.md) summarizes the executed CLI, HTTP and dashboard tests. [Security verification](reports/SECURITY-VERIFICATION.md) includes each procedure, expected outcome, observed result and remaining limitation. [Machine-readable results](reports/verification.json) can be downloaded from the live verification lab after a run.
 - [Benchmark results](reports/benchmark.json) record 20 measured calls per operation after one warm-up on the delivery host. Fresh child-process startup dominates local payment and database latency. This is a serial synthetic benchmark, not a production throughput estimate.
-- The published dashboard recording was produced from a real local fixture run. A normal TCP listener and Chromium GUI launch were disallowed in the delivery workspace. The dashboard HTTP server and its access controls were exercised through inherited local streams. A DOM harness exercised all 13 views, filters, theme switching, sign-in, compilation, shadow evaluation, grant creation and lockdown. Pixel layout remains unverified. No browser screenshot or completed editor certification is claimed.
+- [GitHub Actions](https://github.com/ujjawal-bansal/EnvShield/actions/workflows/verify.yml) runs the native loopback broker on macOS and Ubuntu. The macOS job exercises the launcher from a different working directory. Ubuntu also runs a Docker task and checks sign-in, all 13 dashboard views and sign-out in Chrome at desktop and mobile widths.
 - The heuristic score awards points for authenticated active vault records, private files, explicit policy approval, finite quotas, audit integrity, passing local checks, a clean registered dotenv scan and a Git exclusion check. Session isolation needs independent deployment evidence and receives no automatic points. Each deduction and its weight appear in the dashboard. The score is a configuration aid.
 - Upstream status enums and bounded results reduce exposure. Malicious upstreams can still encode information through valid outputs, timing and failures. JSON strings and runtime buffers cannot be reliably erased. An administrator or compromised host can recover secrets. See [the threat model](docs/THREAT-MODEL.md) before handling real credentials.
 - Run locally under a dedicated POSIX account and keep private state off synced drives and outside source control. The API is a loopback service. Internet exposure, distributed brokers, unmanaged multi-tenant use, Windows ACL handling and production key custody require additional work.
@@ -190,7 +190,8 @@ src/        Vault, policies, broker, adapters, audit, server and verification
 web/        Local dashboard assets
 isolation/  Optional native-container agent
 examples/   Portable policy and readable/compiled WebAssembly task
-test/       Unit, integration, CLI and HTTP regressions
+test/       Unit, CLI and HTTP regressions
+integration/ Native broker, Mac launcher, browser and container checks
 scripts/    Benchmark, recording builder and optional Git hook
 docs/       Architecture decisions, integration instructions and trust model
 reports/    Executed verification, benchmark and offline console

@@ -8,6 +8,8 @@ New adapters need a fixed operation ID, a trusted destination, a named reference
 
 Use synthetic fixtures in all contributions. Add targeted regressions for auth changes, concurrent reservations, migrations, vault compatibility and output projection. Include evidence for each security claim. Describe untested clients and platforms explicitly.
 
-## Optional DOM integration check
+## Optional dashboard checks
 
 The shipped core tests have no package dependencies. To repeat the additional DOM interaction check, install jsdom 26.1.0 in a separate development tools directory, set ENVSHIELD_JSDOM to the absolute path of that directory's node_modules/jsdom, and run node scripts/check-ui.cjs. The check drives live HTTP handlers on private streams and the recorded console. It exercises UI behavior without measuring a real browser's layout.
+
+For the live browser check, use a host with Chrome and loopback access. Install playwright-core 1.66.0 in a separate tools directory, point NODE_PATH at its node_modules folder and run `node --test integration/browser.test.cjs`. The test creates a temporary broker and exercises the sign-in form, navigation and sign-out. The [workflow](.github/workflows/verify.yml) shows both checks.

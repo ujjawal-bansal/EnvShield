@@ -6,6 +6,8 @@
 
 Extract the entire release folder. Double-click **Start-EnvShield.command** inside it. The launcher defaults to port 4318 and to a fresh, default-deny project in ~/.envshield-v2. Select the private ticket file printed in the terminal at http://127.0.0.1:4318. The standalone CLI retains port 4317 as its default. Pass --port 4318 to request and mcp when using this launcher. The optional ENVSHIELD_PORT and ENVSHIELD_HOME settings override the launcher's defaults.
 
+If Finder hides the state directory, copy the entire path ending in `.ticket` from Terminal. Click **Choose file**, press **Command + Shift + G** in the file picker, paste the path and press Return. Select **Open** if prompted. **Sign out** clears the ticket from the current tab. To retire the ticket for all tabs, stop the broker with Control + C. Restarting it creates a fresh ticket.
+
 For the synthetic workload in that same store, use a second trusted terminal in the release folder.
 
 ```sh
@@ -52,12 +54,12 @@ The existing backup and restore commands handle encrypted credential records. Us
 |---|---|---|
 | npm test | Regression suite, cross-process quotas, startup integrity, copy upgrades, checkpoint rollback, real TLS over a private transport | Passed on macOS arm64 |
 | npm run verify | Disposable, credential-free control checks used by the dashboard | Passed |
-| npm run test:host | Native loopback listener, ticket sign-in, authenticated CLI operation, revocation and shutdown | Attempted here; execution sandbox denied listening on TCP |
-| npm run test:container | Offline local image, native relay, authorized payment and database task | Attempted here; no local Podman or Docker executable available |
+| npm run test:host | Loopback listener, ticket sign-in, shared CLI and MCP quota, revocation and shutdown | Passed on macOS and Ubuntu. macOS also launches the bundled command twice against one disposable store. |
+| npm run test:container | Local image, native relay, authorized payment and database task | Passed with Docker on Ubuntu. Podman and Docker Desktop on macOS remain unverified. |
 | Claude Code MCP connection check | Installed Claude Code 2.1.326 connected to the packaged stdio server using a temporary local config | Connected; an interactive model-driven task was outside the run |
 | Live provider call | Real GitHub token at the approved identity endpoint | Outside this run; external access needs an explicitly provisioned test credential |
 
-The optional container check expects the locally built envshield-agent:local image from docs/INTEGRATIONS.md. Set ENVSHIELD_RUNTIME=docker for a local Docker engine. The test uses the broker's normal launcher with image pulls disabled. Passing a functional task verifies that path only; review the target runtime's filesystem, process, privilege and networking boundaries independently.
+The optional container check expects the locally built envshield-agent:local image from docs/INTEGRATIONS.md. Set ENVSHIELD_RUNTIME=docker for a local Docker engine. The test uses the broker's normal launcher with image pulls disabled. Review the target runtime's filesystem, process, privilege and networking boundaries independently. [Continuous integration results](https://github.com/ujjawal-bansal/EnvShield/actions/workflows/verify.yml)
 
 Node 24.10+ and a compatible POSIX host are required. The TLS regression uses the local openssl executable to generate ephemeral test certificates. The project carries no third-party npm runtime dependencies. Review current Node and OS security updates as part of deployment.
 
