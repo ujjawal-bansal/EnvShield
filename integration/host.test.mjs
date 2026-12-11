@@ -8,9 +8,97 @@ import { spawn, execFileSync } from "node:child_process";
 import { once } from "node:events";
 import { createInterface } from "node:readline";
 const cli = fileURLToPath(new URL("../bin/envshield.mjs", import.meta.url));
+const launcher = fileURLToPath(
+  new URL("../Start-EnvShield.command", import.meta.url),
+);
+
+async function withDashboard(command, args, env, cwd, check) {
+  const server = spawn(command, args, {
+    cwd,
+    env,
+    stdio: ["ignore", "pipe", "pipe"],
+    timeout: 20000,
+    killSignal: "SIGKILL",
+  });
+  const closed = once(server, "close");
+  const lines = createInterface({ input: server.stdout })[Symbol.asyncIterator]();
+  let err = "";
+  server.stderr.on("data", (chunk) => (err += chunk));
+  try {
+    // A first launch also prints the result of initializing the local project.
+    let line = await lines.next();
+    while (!line.done && !line.value.startsWith("Dashboard ")) {
+      line = await lines.next();
+    }
+    assert(!line.done, "Local listener could not start: " + err.trim());
+    const match = /http:\/\/127\.0\.0\.1:(\d+)/.exec(line.value);
+    assert(match);
+    await lines.next();
+    const { value: ticketFile } = await lines.next();
+    const response = await fetch(match[0] + "/api/state", {
+      headers: {
+        authorization: "Bearer " + fs.readFileSync(ticketFile, "utf8"),
+      },
+      signal: AbortSignal.timeout(4000),
+    });
+    assert.equal(response.status, 200);
+    await check(await response.json(), match[1]);
+    server.kill("SIGTERM");
+    const [code] = await closed;
+    assert.equal(code, 0);
+    assert(!fs.existsSync(ticketFile));
+  } finally {
+    if (server.exitCode === null && server.signalCode === null)
+      server.kill("SIGKILL");
+    await closed;
+  }
+}
+
+function checkMcpOrders(env, session, port, protocolVersion) {
+  const messages = [
+    {
+      id: 1,
+      method: "initialize",
+      params: {
+        protocolVersion,
+        capabilities: {},
+        clientInfo: { name: "envshield-test", version: "1" },
+      },
+    },
+    { method: "notifications/initialized" },
+    { id: 2, method: "tools/list" },
+    {
+      id: 3,
+      method: "tools/call",
+      params: { name: "list_orders", arguments: { limit: 1 } },
+    },
+  ];
+  const input = messages
+    .map((message) => JSON.stringify({ jsonrpc: "2.0", ...message }) + "\n")
+    .join("");
+  const output = execFileSync(
+    process.execPath,
+    [cli, "mcp", "--session", session, "--port", port],
+    { input, env, encoding: "utf8", timeout: 8000, stdio: "pipe" },
+  );
+  const replies = output
+    .trim()
+    .split("\n")
+    .map((line) => JSON.parse(line));
+  assert.deepEqual(
+    replies.map((reply) => reply.id),
+    [1, 2, 3],
+  );
+  assert.equal(replies[0].result.protocolVersion, protocolVersion);
+  assert(replies[1].result.tools.some((tool) => tool.name === "list_orders"));
+  assert.deepEqual(JSON.parse(replies[2].result.content[0].text), {
+    orders: [{ id: 1, status: "paid" }],
+  });
+}
+
 test(
-  "native loopback broker, CLI, scoped session and shutdown",
-  { timeout: 20000 },
+  "native loopback broker, CLI and MCP share a scoped session",
+  { timeout: 25000 },
   async (t) => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), "es-live-"));
     t.after(() => fs.rmSync(root, { recursive: true, force: true }));
@@ -28,34 +116,11 @@ test(
         }),
       );
     call("demo-setup");
-    const grant = call("grant", "--cap", "2");
-    const server = spawn(process.execPath, [cli, "dashboard", "--port", "0"], {
-      env,
-      stdio: ["ignore", "pipe", "pipe"],
-    });
-    const closed = once(server, "close");
-    const lines = createInterface({ input: server.stdout })[
-      Symbol.asyncIterator
-    ]();
-    let err = "";
-    server.stderr.on("data", (b) => (err += b));
-    try {
-      const first = await lines.next();
-      assert(!first.done, "Local listener could not start: " + err.trim());
-      const match = /http:\/\/127\.0\.0\.1:(\d+)/.exec(first.value);
-      assert(match);
-      const base = match[0],
-        port = match[1];
-      await lines.next();
-      const { value: ticketFile } = await lines.next();
-      const response = await fetch(base + "/api/state", {
-        headers: {
-          authorization: "Bearer " + fs.readFileSync(ticketFile, "utf8"),
-        },
-        signal: AbortSignal.timeout(4000),
-      });
-      assert.equal(response.status, 200);
-      assert.equal((await response.json()).project, "demo");
+    const versions = ["2024-11-05", "2025-03-26", "2025-06-18", "2025-11-25"];
+    const grant = call("grant", "--cap", String(versions.length + 1));
+    const args = [cli, "dashboard", "--port", "0"];
+    await withDashboard(process.execPath, args, env, root, (state, port) => {
+      assert.equal(state.project, "demo");
       assert.equal(
         call(
           "request",
@@ -69,6 +134,17 @@ test(
         ).status,
         "paid",
       );
+      for (const version of versions)
+        checkMcpOrders(env, grant.file, port, version);
+      const status = call(
+        "request",
+        "session_status",
+        "--session",
+        grant.file,
+        "--port",
+        port,
+      );
+      assert.equal(status.remaining.session, 0);
       call("revoke", grant.session);
       assert.throws(
         () =>
@@ -82,12 +158,29 @@ test(
           ),
         (e) => e.stderr.toString().includes("session_revoked"),
       );
-      server.kill("SIGTERM");
-      await closed;
-      assert(!fs.existsSync(ticketFile));
-    } finally {
-      server.kill("SIGKILL");
-      await closed;
-    }
+    });
+  },
+);
+
+test(
+  "macOS launcher initializes and reopens a private store from another directory",
+  { skip: process.platform !== "darwin", timeout: 45000 },
+  async (t) => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "es-mac-"));
+    t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+    const env = {
+      HOME: root,
+      PATH: process.env.PATH,
+      ENVSHIELD_PORT: "0",
+      ENVSHIELD_HOME: path.join(root, "local state"),
+    };
+    await withDashboard(launcher, [], env, root, (state) => {
+      assert.equal(state.project, "local");
+      assert.equal(state.revision, 0);
+    });
+    execFileSync(process.execPath, [cli, "init", "--project", "second"], { env });
+    await withDashboard(launcher, [], env, root, (state) => {
+      assert.deepEqual(state.projects.map((p) => p.id), ["local", "second"]);
+    });
   },
 );
