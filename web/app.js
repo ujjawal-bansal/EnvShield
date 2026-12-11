@@ -136,6 +136,10 @@
       body: body ? JSON.stringify(body) : undefined,
     });
     const v = await r.json();
+    if (v.error === "admin_login_required") {
+      if (state) window.location.reload();
+      throw Error("Choose the .ticket file from the current launcher window.");
+    }
     if (!r.ok) throw Error(v.error || "Request failed");
     return v;
   }
@@ -153,10 +157,25 @@
       .join("");
   }
   function login(msg = "") {
-    $("main").innerHTML = panel(
-      "Administrator sign-in",
-      `<div class="stack"><p>Select the private dashboard ticket printed as a file path by the launcher.</p><label class="field">Dashboard ticket<input type="file" id="ticket" accept=".ticket"></label>${msg ? empty(msg) : ""}</div>`,
-    );
+    ticket = "";
+    state = null;
+    page = "overview";
+    candidate = "";
+    filter = "";
+    document.body.classList.add("signed-out");
+    $("sign-out").hidden = true;
+    $("project").replaceChildren();
+    $("main").innerHTML = `
+      <section class="panel stack">
+        <div class="brand"><span class="mark" aria-hidden="true">⬡</span>EnvShield</div>
+        <h1>Administrator sign-in</h1>
+        <p>Choose the private <strong>.ticket</strong> file shown in Terminal when you started EnvShield.</p>
+        <label class="field">Dashboard ticket
+          <input type="file" id="ticket" accept=".ticket" aria-describedby="ticket-help">
+        </label>
+        ${msg ? `<p role="alert">${esc(msg)}</p>` : ""}
+        <p id="ticket-help" class="hint">On Mac, click Choose file, press <kbd>⌘</kbd> <kbd>Shift</kbd> <kbd>G</kbd> in the file picker, paste the full path from Terminal and press Return.</p>
+      </section>`;
     $("main").className = "login";
     $("project").disabled = true;
   }
@@ -248,6 +267,8 @@
     $("crumb").textContent = pages[page];
     $("main").className = "";
     if (!state) return login();
+    document.body.classList.remove("signed-out");
+    $("sign-out").hidden = recorded;
     $("project").innerHTML = state.projects
       .map(
         (p) =>
@@ -522,6 +543,7 @@
       localStorage.getItem("envshield-theme") || "dark";
   } catch {}
   $("theme").onclick = theme;
+  $("sign-out").onclick = () => window.location.reload();
   $("menu").onclick = () => document.body.classList.toggle("menu-open");
   document.addEventListener("input", (e) => {
     if (e.target.id === "filter") {
@@ -535,8 +557,13 @@
       if (e.target.id === "ticket") {
         const f = e.target.files[0];
         if (!f) return;
-        if (f.size > 128) throw Error("Invalid dashboard ticket");
-        ticket = (await f.text()).trim();
+        e.target.disabled = true;
+        if (!f.name.endsWith(".ticket") || f.size > 128)
+          throw Error("Select the .ticket file shown in Terminal.");
+        const value = (await f.text()).trim();
+        if (!/^[A-Za-z0-9_-]{43}$/.test(value))
+          throw Error("Invalid ticket. Choose the file from the current launcher window.");
+        ticket = value;
         await refresh();
         render();
       }
@@ -629,6 +656,7 @@
   if (!recorded)
     setInterval(async () => {
       if (
+        state &&
         ticket &&
         !busy &&
         !document.hidden &&

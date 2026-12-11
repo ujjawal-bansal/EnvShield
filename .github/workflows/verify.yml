@@ -39,8 +39,15 @@ jobs:
           package-manager-cache: false
       - name: Run regression tests and disposable broker checks
         run: npm test
-      - name: Test the dashboard and CLI over loopback
+      - name: Test the dashboard, CLI and MCP over loopback
         run: npm run test:host
+      - name: Check desktop and mobile layouts in Chrome
+        if: matrix.os == 'ubuntu-24.04' && matrix.node == '26.x'
+        run: |
+          npm install --prefix "$RUNNER_TEMP/ui" --ignore-scripts --no-audit --no-fund --no-save --no-package-lock playwright-core@1.66.0 jsdom@26.1.0
+          export NODE_PATH="$RUNNER_TEMP/ui/node_modules"
+          node scripts/check-ui.cjs
+          node --test integration/browser.test.cjs
       - name: Test the container relay with the local demo image
         if: matrix.os == 'ubuntu-24.04' && matrix.node == '26.x'
         env:

@@ -610,16 +610,65 @@ pre {
   line-height: 1.6;
   color: var(--muted);
 }
+.signed-out #shell {
+  display: block;
+}
+.signed-out #rail,
+.signed-out #menu,
+.signed-out .crumb,
+.signed-out .select-wrap,
+.signed-out footer {
+  display: none;
+}
+.signed-out header {
+  justify-content: flex-end;
+  border: 0;
+}
 .login {
-  max-width: 520px;
-  margin: 10vh auto;
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 536px;
+  padding: 20px 18px 62px;
+  min-height: calc(100dvh - 62px);
+}
+.login .panel {
+  padding: clamp(20px, 5vw, 32px);
+  line-height: 1.5;
+}
+.login .brand {
+  padding: 0;
+  height: auto;
+  margin-bottom: 8px;
 }
 .login h1 {
-  font-size: 30px;
-  margin: 8px 0;
+  font-size: 25px;
+  letter-spacing: -0.8px;
+  margin: 0;
 }
+.login .field,
 .login input {
   width: 100%;
+  min-width: 0;
+}
+.login input::file-selector-button {
+  background: var(--teal);
+  color: var(--bw);
+  padding: 7px 12px;
+  margin-right: 10px;
+  border: 0;
+  border-radius: 5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.login kbd {
+  border: 1px solid var(--border);
+  padding: 1px 4px;
+  border-radius: 4px;
+  color: var(--ink);
+}
+.login [role="alert"] {
+  color: var(--red);
 }
 .mobile {
   display: none;
@@ -742,7 +791,7 @@ label code {
     display: inline-block;
   }
   .crumb {
-    margin-right: auto;
+    display: none;
   }
   .page-head {
     align-items: flex-start;
@@ -765,6 +814,7 @@ label code {
   }
   .select-wrap select {
     font-size: 12px;
+    max-width: 32vw;
   }
   main {
     padding-top: 14px;

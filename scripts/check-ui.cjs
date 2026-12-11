@@ -58,7 +58,7 @@ async function until(f) {
     { demo } = await import(pathToFileURL(path.join(base, "src/demo.mjs")));
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "es-dom-"));
   const store = new Store(path.join(tmp,"state"));
-  const ticket = "test-dashboard-ticket";
+  const ticket = require("node:crypto").randomBytes(32).toString("base64url");
   await demo(store);
   function localFetch(input, init) {
     const agent = new http.Agent(),
@@ -124,7 +124,7 @@ async function until(f) {
     const ticketInput = id(w, "ticket");
     assert(ticketInput);
     Object.defineProperty(ticketInput, "files", {
-      value: [{ size: ticket.length, text: async () => ticket }],
+      value: [{ name: "test.ticket", size: ticket.length, text: async () => ticket }],
     });
     ticketInput.dispatchEvent(new w.Event("change", { bubbles: true }));
     await until(
