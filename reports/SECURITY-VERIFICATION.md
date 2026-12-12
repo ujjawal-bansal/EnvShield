@@ -1,8 +1,8 @@
 # EnvShield security verification
 
-2026-12-10T07:20:12.927Z · darwin arm64 · Node v26.13.1
+2026-12-12T15:07:58.971Z · darwin arm64 · Node v26.13.1
 
-24 control checks passed against disposable synthetic credentials. The observations below come from executed assertions.
+25 control checks passed against disposable synthetic credentials. The observations below come from executed assertions.
 
 | Threat or condition | Control | Procedure | Expected | Observed | Result | Scope |
 |---|---|---|---|---|---|---|
@@ -13,6 +13,7 @@
 | Destination and method restrictions | Fixed request shape and address selection | Add a destination or method field, and check reserved IPv4 classifications. | Extra fields rejected before admission. Local addresses refused. | Extra fields rejected before admission. Local addresses refused. | PASS | Local synthetic fixture only. |
 | Redirect handling | HTTP response gate | Feed the shared HTTP receiver a synthetic 302 on a private pipe. | Redirect refused without a second request. | Redirect refused without a second request. | PASS | Local synthetic fixture only. |
 | Reflected data | Closed response enums | Use plain and encoded synthetic markers in extra fields and the status field. | Extra fields discarded. Unknown status rejected. | Extra fields discarded. Unknown status rejected. | PASS | A trusted upstream can still signal information through valid states or timing. |
+| GitHub quota | Bounded core counters | Project a fixture with extra metadata and reject an inconsistent allowance. | Only the core limit, remaining requests and reset time are returned. | Only the core limit, remaining requests and reset time are returned. | PASS | Synthetic response only. The live quota check runs separately on GitHub Actions. |
 | Session lifetime | Expiry and revocation | Advance the fixture clock and revoke a second session. | Expired and revoked sessions both denied. | Expired and revoked sessions both denied. | PASS | Local synthetic fixture only. |
 | Project and task scope | Grant intersection | Authorize only orders for one session and request a payment. | Payment denied and reference list empty. | Payment denied and reference list empty. | PASS | Local synthetic fixture only. |
 | Daily, rate and estimated spending limits | Atomic reservation | Consume each limit with fresh scopes and advance through UTC days. | Each limit independently blocks further admissions. | Each limit independently blocks further admissions. | PASS | Local synthetic fixture only. |
@@ -23,7 +24,7 @@
 | Reference switch and lockdown | Revocation before new work | Disable the reference, re-enable, lock and resume the broker. | Disabled reference denied. Old grants stay revoked after resume. | Disabled reference denied. Old grants stay revoked after resume. | PASS | Local synthetic fixture only. |
 | Guest isolation | Private worker and import-free WebAssembly ABI | Run the bundled two-step workload and check its imports. | Both operations complete with zero host imports. | Both operations complete with zero host imports. | PASS | Applies to the numeric WebAssembly guest. Native editors and containers need separate verification. |
 | File, environment and network capabilities | Guest import gate | Validate inert modules declaring one host capability. No host function executes. | All three capability declarations fail admission. | All three capability declarations fail admission. | PASS | Validates capability denial at admission. No host-level exploit or malware is executed. |
-| MCP interoperability | JSON-RPC stdio handshake | Initialize, list tools and call an operation over framed streams. | Seven tools and a projected payment status. | Seven tools and a projected payment status. | PASS | Protocol exercised directly. Third-party desktop clients were not launched. |
+| MCP interoperability | JSON-RPC stdio handshake | Initialize, list tools and call an operation over framed streams. | Eight tools and a projected payment status. | Eight tools and a projected payment status. | PASS | Protocol exercised directly. Third-party desktop clients were not launched. |
 | Project migration | Preview, collision checks and private approval | Protect a throwaway dotenv project twice and inspect the generated files. | Source preserved, references generated, zero active grants. | Source preserved, references generated, zero active grants. | PASS | Local synthetic fixture only. |
 | Backup and recovery | Authenticated encrypted backup | Verify a backup, restore with its recovery key into another store, compare credential buffers. | Recovery succeeds and conflicting restore is rejected. | Recovery succeeds and conflicting restore is rejected. | PASS | Local synthetic fixture only. |
 | Audit privacy and integrity | Allowlisted event fields and HMAC chain | Search audit export for the fixture key and bearer. Edit one disposable record. | No credential or bearer, integrity change detected. | No credential or bearer, integrity change detected. | PASS | A complete rollback needs a separately retained audit checkpoint. |

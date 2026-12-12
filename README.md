@@ -48,7 +48,7 @@ On a MacBook Air M1, use a native arm64 build of Node. No compiler, Xcode projec
 | Assurance | Disposable defensive verification fixtures, downloadable reports, configuration score with weighted evidence and real remediation steps |
 | Dashboard | Dark/light responsive interface for projects, references, agents, timelines, budgets, policies, compilation, replay, controls, integrations and health |
 
-The first optional external adapter supports a genuine GitHub token through a fixed authenticated identity lookup. Only the account type is returned. This adapter was reviewed and its shared response and destination controls were tested offline. No live credential or external API call was used in delivery. Other imported credentials remain inventory until a trusted adapter is implemented. The two local adapters demonstrate the complete path.
+The optional GitHub adapter supports two independently approved operations. `github_identity` returns the account type. `github_rate_limit` returns the core REST limit, remaining requests and reset time. Both use the project's encrypted `GITHUB_TOKEN` binding. Existing identity grants cover only the account lookup. [Configure a quota-only agent](docs/INTEGRATIONS.md#github-core-rest-quota)
 
 ## Why EnvShield exists
 
@@ -80,7 +80,7 @@ flowchart TD
   Vault[Encrypted vault] --> Broker
   Broker -->|fixed HTTP request| Pay[Synthetic payment service]
   Broker -->|bounded query| DB[Read-only orders worker]
-  Broker -->|optional fixed TLS request| GitHub[GitHub identity]
+  Broker -->|optional fixed TLS request| GitHub[GitHub identity or quota]
   Broker --> Audit[Authenticated activity log]
 ```
 
@@ -109,7 +109,7 @@ flowchart TD
 | Structured HTTP adapters and TLS | Fixed host, method, route and response schema replace the need for a generic MITM proxy or local CA. Local mock HTTP uses an inherited anonymous channel. | Limits agent-selected destinations and reflected output. Every new service needs an explicit adapter. Mock child startup adds latency. | Node networking and OS trust store, no proxy vendor or hosting charge. |
 | Numeric WebAssembly guest; optional Podman/Docker | Capability-free Wasm can exercise enforceable isolation without kernel setup. Native per-OS sandboxes diverge across macOS and Linux. Containers can run broader workloads, with a local VM on macOS. | The verified guest has no host imports. Native plugins and editors do not inherit this property. Container tests require an installed runtime. | Built-in WebAssembly. Podman is open source. No Docker Desktop subscription is required. |
 | Minimal initialization-era MCP stdio | A small tools-only surface avoids an external SDK dependency for the offline build. Official SDKs simplify broader protocol support and are a sensible migration path. | Explicit bounded framing and integration tests. The project owns version negotiation and future protocol maintenance. | JSON-RPC over stdio; MIT implementation, no model subscription. |
-| node:test, disposable fixtures, local deployment | Unit, integration and process-level CLI tests share the runtime. Hosted CI, browser farms and cloud databases are optional. | Results are reproducible without credentials; the absence of real-provider and installed-editor tests limits compatibility claims. | Local test runner, zero recurring cost. |
+| node:test, disposable fixtures, local deployment | Unit, integration and process-level CLI tests share the runtime. | The core suite runs offline. A separate GitHub Actions job checks the quota endpoint with a temporary repository token. | Local test runner, zero recurring cost. |
 
 [Node cryptography](https://nodejs.org/api/crypto.html) · [Node SQLite authorizer](https://nodejs.org/api/sqlite.html) · [WebAssembly security model](https://webassembly.org/docs/security/) · [Architecture decisions](docs/adr/)
 

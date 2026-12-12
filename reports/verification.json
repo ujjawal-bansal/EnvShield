@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-10T07:20:12.927Z",
+  "generatedAt": "2026-12-12T15:07:58.971Z",
   "node": "v26.13.1",
   "platform": "darwin arm64",
   "checks": [
@@ -79,6 +79,17 @@
       "status": "PASS",
       "severity": "high",
       "limitation": "A trusted upstream can still signal information through valid states or timing.",
+      "remediation": "Keep this regression check passing."
+    },
+    {
+      "category": "GitHub quota",
+      "control": "Bounded core counters",
+      "procedure": "Project a fixture with extra metadata and reject an inconsistent allowance.",
+      "expected": "Only the core limit, remaining requests and reset time are returned.",
+      "actual": "Only the core limit, remaining requests and reset time are returned.",
+      "status": "PASS",
+      "severity": "high",
+      "limitation": "Synthetic response only. The live quota check runs separately on GitHub Actions.",
       "remediation": "Keep this regression check passing."
     },
     {
@@ -195,8 +206,8 @@
       "category": "MCP interoperability",
       "control": "JSON-RPC stdio handshake",
       "procedure": "Initialize, list tools and call an operation over framed streams.",
-      "expected": "Seven tools and a projected payment status.",
-      "actual": "Seven tools and a projected payment status.",
+      "expected": "Eight tools and a projected payment status.",
+      "actual": "Eight tools and a projected payment status.",
       "status": "PASS",
       "severity": "high",
       "limitation": "Protocol exercised directly. Third-party desktop clients were not launched.",
