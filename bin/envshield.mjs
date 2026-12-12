@@ -93,6 +93,7 @@ Agent integrations
 Key source: --key-file FILE or --keychain NAME (macOS, optional native build)
 Recovery: use --recovery-keychain NAME instead of --recovery-key FILE on macOS.
 Use --checkpoint-log FILE or ENVSHIELD_CHECKPOINT_LOG on every broker start.
+Add --retained-dir DIR or ENVSHIELD_RETAINED_DIR for custodian checkpoints.
 Common options: --home PRIVATE_DIR, --project NAME, --port 4317, --dry-run, --help
 Default project: demo. Default state: ~/.envshield. Default agent: developer-agent.
 --out FILE creates a new file. Existing output files are preserved.`;
@@ -118,6 +119,7 @@ for (const k of [
   "recovery-keychain",
   "checkpoint",
   "checkpoint-log",
+  "retained-dir",
 ])
   opts[k] = { type: "string" };
 for (const k of ["dry-run", "apply", "confirm", "help"])
@@ -178,6 +180,9 @@ async function main() {
   }
   const checkpoint = o.checkpoint ?? process.env.ENVSHIELD_CHECKPOINT;
   const checkpointLog = o["checkpoint-log"] ?? process.env.ENVSHIELD_CHECKPOINT_LOG;
+  const retainedDir = o["retained-dir"] ?? process.env.ENVSHIELD_RETAINED_DIR;
+  ensure(retainedDir !== "", "retention_directory_required");
+  ensure(retainedDir === undefined || checkpointLog, "retention_requires_checkpoint_log");
   ensure(checkpoint !== "", "checkpoint_path_required");
   ensure(checkpointLog !== "", "checkpoint_log_path_required");
   ensure(!(checkpoint && checkpointLog), "conflicting_checkpoint_sources");
@@ -187,7 +192,7 @@ async function main() {
     ensure(fs.statSync(path.join(home, "state.db")).size > 0, "existing_store_required");
   }
   function openStore() {
-    const store = new Store(home, { keyFile, keychain, checkpointLog });
+    const store = new Store(home, { keyFile, keychain, checkpointLog, retainedDir });
     try {
       if (checkpoint) checkCheckpoint(store, checkpoint);
       return store;
@@ -199,7 +204,8 @@ async function main() {
   if (cmd === "restore") {
     ensure(arg && pos.length === 2, "expected_project_backup_path");
     const apply = o.apply && !o["dry-run"];
-    ensure(apply || (o.checkpoint === undefined && o["checkpoint-log"] === undefined),
+    ensure(apply || (o.checkpoint === undefined && o["checkpoint-log"] === undefined &&
+      o["retained-dir"] === undefined),
       "project_preview_has_no_checkpoint");
     let destination;
     try {
@@ -224,6 +230,7 @@ async function main() {
         recoveryKeychain,
         checkpoint,
         checkpointLog,
+        retainedDir,
         destination: o.apply ? home : undefined,
       });
       return emit(result);

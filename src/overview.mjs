@@ -114,8 +114,8 @@ function checkpointStatus(store) {
   if (!store.checkpointLog) return null;
   if (store.checkpointFailed) return { state: "restart" };
   try {
-    const { throughEvent, currentEvent } = store.checkpointLog.inspect();
-    return { state: throughEvent === currentEvent ? "current" : "behind", throughEvent, currentEvent };
+    const progress = store.checkpointLog.inspect();
+    return { state: progress.throughEvent === progress.currentEvent ? "current" : "behind", ...progress };
   } catch {
     return { state: "unavailable" };
   }

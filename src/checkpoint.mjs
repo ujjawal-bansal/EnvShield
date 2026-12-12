@@ -37,7 +37,9 @@ export function writeCheckpoint(store, file) {
   return { event: c.event, file: resolved };
 }
 export function checkCheckpoint(store, file) {
-  const c = JSON.parse(privateRead(file, 2048));
+  return verifyCheckpoint(store, JSON.parse(privateRead(file, 2048)));
+}
+export function verifyCheckpoint(store, c) {
   ensure(
     c?.version === 1 &&
       Number.isSafeInteger(c.event) &&

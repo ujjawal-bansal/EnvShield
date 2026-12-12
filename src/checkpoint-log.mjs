@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { Fault, ensure, equal, mac, newFile, tx } from "./common.mjs";
 import { tailTag } from "./integrity.mjs";
+import { checkRetention } from "./retention.mjs";
 
 // One operator-provisioned file per store. Never recreate a missing log.
 function location(store, file) {
@@ -100,9 +101,10 @@ function readTail(fd, stat, cached, store, current) {
 }
 
 export class CheckpointLog {
-  constructor(store, file) {
+  constructor(store, file, retainedDir) {
     this.store = store;
     this.file = location(store, file);
+    this.retainedDir = retainedDir;
   }
 
   // All publishers serialize via the writer lock on the *same* SQLite database.
@@ -121,6 +123,10 @@ export class CheckpointLog {
         "private_checkpoint_log_required",
       );
       const point = head(store);
+      // Check the independently held database prefix before appending anything.
+      // A simultaneous rollback of both local files must leave them untouched.
+      if (this.retainedDir !== undefined)
+        this.retainedThroughEvent = checkRetention(store, this.retainedDir, this.retainedThroughEvent);
       let last = readTail(fd, stat, this.cached, store, point);
       let size = stat.size;
       if (publish && point.event > last.event) {
@@ -131,7 +137,9 @@ export class CheckpointLog {
         size += line.length;
       }
       this.cached = { ino: stat.ino, dev: stat.dev, size, last };
-      return { throughEvent: last.event, currentEvent: point.event };
+      const status = { throughEvent: last.event, currentEvent: point.event };
+      if (this.retainedDir !== undefined) status.retainedThroughEvent = this.retainedThroughEvent;
+      return status;
     } finally {
       fs.closeSync(fd);
     }

@@ -24,7 +24,7 @@ function withImageKey(master, action) {
   }
 }
 
-function inspectImage(home, provider, checkpoint, restoring, checkpointLog) {
+function inspectImage(home, provider, checkpoint, restoring, checkpointLog, retainedDir) {
   const file = path.join(home, "state.db");
   const db = new DatabaseSync(file, { readOnly: true, allowExtension: false });
   try {
@@ -46,7 +46,8 @@ function inspectImage(home, provider, checkpoint, restoring, checkpointLog) {
   const store = new Store(home, provider);
   try {
     if (checkpoint) checkCheckpoint(store, checkpoint);
-    if (checkpointLog !== undefined) new CheckpointLog(store, checkpointLog).inspect();
+    const progress = checkpointLog === undefined ? null :
+      new CheckpointLog(store, checkpointLog, retainedDir).inspect();
     let references = 0;
     for (const row of store.db
       .prepare("SELECT project,name,ciphertext FROM secrets")
@@ -60,6 +61,8 @@ function inspectImage(home, provider, checkpoint, restoring, checkpointLog) {
       throughEvent: store.one("SELECT coalesce(max(id),0) AS n FROM events").n,
       checkpointVerified: Boolean(checkpoint || checkpointLog),
     };
+    if (progress?.retainedThroughEvent !== undefined)
+      summary.retainedThroughEvent = progress.retainedThroughEvent;
     if (restoring) {
       tx(store.db, () => {
         store.run("UPDATE settings SET lockdown=1 WHERE id=1");
@@ -120,7 +123,8 @@ export async function backupState(store, file, checkpoint) {
       keyFile: store.keyFile ?? undefined,
       keychain: store.keychain,
     };
-    const summary = inspectImage(tmp, provider, checkpoint, false, store.checkpointLog?.file);
+    const summary = inspectImage(tmp, provider, checkpoint, false,
+      store.checkpointLog?.file, store.checkpointLog?.retainedDir);
     const data = privateRead(image, maxImage);
     try {
       publishArchive(
@@ -139,8 +143,9 @@ export async function backupState(store, file, checkpoint) {
 export function restoreState(
   file,
   recoveryKey,
-  { checkpoint, checkpointLog, destination, recoveryKeychain } = {},
+  { checkpoint, checkpointLog, retainedDir, destination, recoveryKeychain } = {},
 ) {
+  ensure(retainedDir === undefined || checkpointLog, "retention_requires_checkpoint_log");
   ensure(file && (recoveryKey || recoveryKeychain), "state_backup_and_recovery_key_required");
   ensure(
     recoveryKey === undefined || recoveryKeychain === undefined,
@@ -170,7 +175,7 @@ export function restoreState(
     }
 
     // Verification rehearses the same transaction as an applied restore.
-    const summary = inspectImage(tmp, provider, checkpoint, true, checkpointLog);
+    const summary = inspectImage(tmp, provider, checkpoint, true, checkpointLog, retainedDir);
     if (!destination) return { ...summary, restored: false };
     const home = path.join(parent, path.basename(destination));
     fs.mkdirSync(home, { mode: 0o700 });

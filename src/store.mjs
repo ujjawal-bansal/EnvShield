@@ -26,7 +26,8 @@ import { loadKey, recoveryMaster } from "./custody.mjs";
 import { openVerified, checkAudit, tailTag, policyTag } from "./integrity.mjs";
 
 export class Store {
-  constructor(home, { clock = Date.now, keyFile, keychain, checkpointLog, allowLegacy = false } = {}) {
+  constructor(home, { clock = Date.now, keyFile, keychain, checkpointLog, retainedDir, allowLegacy = false } = {}) {
+    ensure(retainedDir === undefined || checkpointLog, "retention_requires_checkpoint_log");
     if (checkpointLog !== undefined)
       ensure(fs.statSync(path.join(home, "state.db")).size > 0, "existing_store_required");
     process.umask(0o077);
@@ -62,7 +63,7 @@ export class Store {
       );
       openVerified(this, allowLegacy);
       if (checkpointLog !== undefined) {
-        this.checkpointLog = new CheckpointLog(this, checkpointLog);
+        this.checkpointLog = new CheckpointLog(this, checkpointLog, retainedDir);
         this.checkpointLog.publish();
       }
     } catch (e) {

@@ -115,11 +115,17 @@
     if (log.state === "restart" || log.state === "unavailable")
       return panel(label, '<p class="hint">Check the protected log and broker history before restarting. A change may already have committed.</p>', tag(log.state === "restart" ? "Restart required" : "Unavailable", "bad"));
     const current = log.state === "current";
+    const separate = Number.isSafeInteger(log.retainedThroughEvent);
+    const lag = separate && log.retainedThroughEvent < log.currentEvent;
     return panel(label,
       kv("Last checkpoint", "Event " + log.throughEvent) +
       kv("Latest audit event", "Event " + log.currentEvent) +
-      '<p class="hint">These counts cover all projects. Keep the log protected separately from the database.</p>',
-      tag(current ? "Current" : "Behind", current ? "" : "warn"));
+      kv("Separate account", separate ? "Event " + log.retainedThroughEvent : "Not configured") +
+      '<p class="hint">' + (lag ? "The custodian has not yet retained the latest audit events."
+        : separate ? "The broker verified the latest retained checkpoint against its audit history."
+        : "The local log covers all projects. Configure a separate account to retain a copy.") + '</p>',
+      tag(!current ? "Behind" : lag ? "Retention behind" : separate ? "Current" : "Current locally",
+        !current || lag ? "warn" : ""));
   }
   function toast(msg) {
     clearTimeout(timer);
