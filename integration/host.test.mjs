@@ -55,7 +55,14 @@ async function withDashboard(command, args, env, cwd, check) {
 }
 
 function checkMcpOrders(env, session, port, protocolVersion) {
-  const messages = [
+  const modern = protocolVersion === "2026-07-28";
+  const meta = modern ? {
+    _meta: {
+      "io.modelcontextprotocol/protocolVersion": protocolVersion,
+      "io.modelcontextprotocol/clientCapabilities": {},
+    },
+  } : {};
+  const handshake = modern ? [{ id: 1, method: "server/discover", params: meta }] : [
     {
       id: 1,
       method: "initialize",
@@ -66,11 +73,14 @@ function checkMcpOrders(env, session, port, protocolVersion) {
       },
     },
     { method: "notifications/initialized" },
-    { id: 2, method: "tools/list" },
+  ];
+  const messages = [
+    ...handshake,
+    { id: 2, method: "tools/list", params: meta },
     {
       id: 3,
       method: "tools/call",
-      params: { name: "list_orders", arguments: { limit: 1 } },
+      params: { ...meta, name: "list_orders", arguments: { limit: 1 } },
     },
   ];
   const input = messages
@@ -89,7 +99,13 @@ function checkMcpOrders(env, session, port, protocolVersion) {
     replies.map((reply) => reply.id),
     [1, 2, 3],
   );
-  assert.equal(replies[0].result.protocolVersion, protocolVersion);
+  if (modern) assert(replies[0].result.supportedVersions.includes(protocolVersion));
+  else assert.equal(replies[0].result.protocolVersion, protocolVersion);
+  const structured = protocolVersion >= "2025-06-18";
+  const shape = replies[1].result.tools.find((tool) => tool.name === "list_orders").outputSchema;
+  assert.equal(Boolean(shape), structured);
+  assert.deepEqual(replies[2].result.structuredContent,
+    structured ? { orders: [{ id: 1, status: "paid" }] } : undefined);
   assert.deepEqual(replies[1].result.tools.map((tool) => tool.name), [
     "session_status",
     "list_references",
@@ -126,7 +142,7 @@ test(
     const log = path.join(root, "audit.jsonl");
     call("init-checkpoint-log", log);
     env.ENVSHIELD_CHECKPOINT_LOG = log;
-    const versions = ["2024-11-05", "2025-03-26", "2025-06-18", "2025-11-25"];
+    const versions = ["2024-11-05", "2025-03-26", "2025-06-18", "2025-11-25", "2026-07-28"];
     const grant = call("grant", "--cap", String(versions.length + 1));
     const args = [cli, "dashboard", "--port", "0"];
     await withDashboard(process.execPath, args, env, root, (state, port) => {
