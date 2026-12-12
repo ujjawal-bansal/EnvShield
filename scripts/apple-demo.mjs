@@ -15,6 +15,15 @@ import { makeServer } from "../src/server.mjs";
 import { Store } from "../src/store.mjs";
 
 const testBridge = process.argv[2] === "--test-bridge";
+const clientErrors = new Map([
+  [2, "on_device_model_unavailable"],
+  [3, "apple_mcp_exchange_failed"],
+  [5, "apple_intelligence_disabled"],
+  [6, "device_not_eligible"],
+  [7, "on_device_model_not_ready"],
+  [8, "apple_tool_call_failed"],
+  [9, "apple_model_manager_1008"],
+]);
 
 async function runClient(binary, call) {
   const child = spawn(binary, testBridge ? ["--test-bridge"] : [], {
@@ -33,9 +42,7 @@ async function runClient(binary, call) {
       serveMCP(child.stdout, child.stdin, call),
     ]);
     ensure(!signal, "apple_client_interrupted");
-    ensure(code !== 2, "on_device_model_unavailable");
-    ensure(code !== 3, "apple_mcp_exchange_failed");
-    ensure(code === 0, "on_device_generation_failed");
+    ensure(code === 0, clientErrors.get(code) ?? "on_device_generation_failed");
   } finally {
     if (child.exitCode === null && child.signalCode === null) child.kill("SIGKILL");
     await closed;
@@ -63,6 +70,7 @@ async function runDemo(root, binary) {
         try {
           const reply = await call(request);
           if (request.tool !== "session_status") calls.push({ ...request, reply });
+          else if (!calls.length) console.log("Session scope received from the broker.");
           return reply;
         } catch (error) {
           console.error("Synthetic broker request failed", safeError(error));
@@ -74,6 +82,10 @@ async function runDemo(root, binary) {
     } finally {
       store.revoke(grant.id);
     }
+    await call({ tool: "session_status", args: {} }).then(
+      () => { throw new Fault("revocation_not_enforced"); },
+      (error) => ensure(safeError(error) === "session_revoked", "revocation_check_failed"),
+    );
     const expected = [
       {
         tool: "list_orders",
@@ -151,5 +163,8 @@ async function main() {
 
 main().catch((error) => {
   console.error("Apple demo failed", safeError(error));
+  if (safeError(error) === "apple_model_manager_1008") {
+    console.error("The system model reported error 1008 during generation. Try Verify-Apple.command from Finder on the Mac. No fixed-input fallback ran.");
+  }
   process.exitCode = 1;
 });

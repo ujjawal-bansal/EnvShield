@@ -51,7 +51,10 @@ actor DemoBridge {
     let result = try request("tools/call", ["name": tool, "arguments": [key: value]])
     guard result["isError"] as? Bool != true,
       let content = result["content"] as? [[String: String]], content.count == 1,
-      content[0]["type"] == "text", let text = content[0]["text"]
+      content[0]["type"] == "text", let text = content[0]["text"],
+      let structured = result["structuredContent"] as? NSDictionary,
+      let decoded = try JSONSerialization.jsonObject(with: Data(text.utf8)) as? NSDictionary,
+      decoded == structured
     else {
       throw DemoError.toolFailure
     }
@@ -84,6 +87,19 @@ struct Lookup: Tool {
 
 @main
 struct AppleDemo {
+  // Report only known categories. Framework errors can include the prompt,
+  // model output, or local paths. None of those belong on the MCP pipe.
+  static func failureCode(_ error: Error) -> Int32 {
+    if error is DemoError { return 3 }
+    if error is LanguageModelSession.ToolCallError { return 8 }
+    let ns = error as NSError
+    let causes = ns.userInfo[NSMultipleUnderlyingErrorsKey] as? [NSError] ?? []
+    if ([ns] + causes).contains(where: {
+      $0.domain == "ModelManagerServices.ModelManagerError" && $0.code == 1008
+    }) { return 9 }
+    return 4
+  }
+
   static func main() async {
     let bridge = DemoBridge()
     do {
@@ -106,7 +122,13 @@ struct AppleDemo {
         return
       }
       let model = SystemLanguageModel.default
-      guard case .available = model.availability else { exit(2) }
+      switch model.availability {
+      case .available: break
+      case .unavailable(.appleIntelligenceNotEnabled): exit(5)
+      case .unavailable(.deviceNotEligible): exit(6)
+      case .unavailable(.modelNotReady): exit(7)
+      default: exit(2)
+      }
       let session = LanguageModelSession(
         model: model,
         tools: [payment, orders],
@@ -126,7 +148,7 @@ struct AppleDemo {
         options: options
       )
     } catch {
-      exit(error is DemoError ? 3 : 4)
+      exit(failureCode(error))
     }
   }
 }
