@@ -2,7 +2,7 @@
 
 ## Continuous integration
 
-Each push to main and each pull request targeting main runs the regression suite and native broker tests. The following checks passed on 11 December 2026 using temporary state and synthetic data. [Run 48722730298](https://github.com/ujjawal-bansal/EnvShield/actions/runs/48722730298)
+Each push to `main` and each pull request targeting `main` runs the regression suite and native broker tests. Pushes to `main` also exercise the GitHub quota operation against the live API. [All four jobs passed on 12 December 2026](https://github.com/ujjawal-bansal/EnvShield/actions/runs/48989615254) at commit `0562641`.
 
 | Environment | Observed result |
 |---|---|
@@ -10,19 +10,32 @@ Each push to main and each pull request targeting main runs the regression suite
 | macOS | Started the executable launcher from a different working directory, initialized a fresh project and reopened both saved projects after restart. |
 | Ubuntu, Chrome | Recovered from an invalid ticket, navigated all 13 views at 1280 and 390 pixels with no page-level horizontal overflow, then signed out. These checks use browser viewports on a desktop runner. |
 | Ubuntu, Docker | Built the demo image and completed the payment and order operations over the container relay. This exercises the functional path. Runtime isolation still needs review on the deployment host. |
+| [Live GitHub quota](https://github.com/ujjawal-bansal/EnvShield/actions/runs/48989615254/job/150680901668) | The broker used the temporary Actions token in a disposable store. The CLI ran with an empty environment and a one-request grant. It received only `limit`, `remaining` and `resetAt`. The test verified the audit chain, one completed operation, quota exhaustion and revocation. |
 
-## Original local release checks
+## Local checks on 12 December 2026
 
-The following procedures were executed locally with synthetic inputs and disposable state on macOS arm64, using Node 26.13.1.
+These checks used synthetic data on macOS arm64 with Node 26.13.1. The live dashboard ran on loopback with its own private demo store.
 
 | Procedure | Observed outcome |
 |---|---|
 | npm run demo | Import-free guest returned the status of payment 1 and two order rows. An out-of-scope GitHub identity request was refused before network access. The task session was revoked. |
-| npm test | All 21 test entries passed. Coverage includes defensive contracts, manifest validation, dotenv collision handling, the CLI, HTTP access separation, admin policy approval and budget shadow replay. |
-| npm run verify | 24 checks passed. Procedures, controls and limitations are recorded in reports/SECURITY-VERIFICATION.md and reports/verification.json. |
-| node scripts/record-demo.mjs | Created a self-contained HTML console from an actual synthetic broker trace. Thirty-one requests were admitted; the trace also records policy and budget denials. |
+| npm test | All 23 tests passed, including GitHub response filtering and separate policy scopes for identity and quota. |
+| npm run test:host | Both tests passed. The Mac launcher handled first use and restart. CLI and MCP requests shared one quota across four MCP protocol versions. |
+| Dashboard sign-in | The local state endpoint returned HTTP 403 without a ticket and HTTP 200 with the current ticket. The demo reported two allowed requests, one denial and no active grants. |
+| npm run verify | All 25 checks passed. See the [verification report](../reports/SECURITY-VERIFICATION.md) and [machine-readable results](../reports/verification.json). |
+| node scripts/record-demo.mjs | Created a self-contained HTML console from a synthetic broker trace. The trace records 31 admitted requests along with policy and budget denials. |
+
+## Earlier release checks
+
+The original v0.2.0 validation also included these checks. [The 11 December CI run](https://github.com/ujjawal-bansal/EnvShield/actions/runs/48722730298) covered the host, Chrome and Docker jobs before the live quota check was added.
+
+| Procedure | Observed outcome |
+|---|---|
 | node scripts/check-ui.cjs with optional jsdom 26.1.0 | All 13 recorded views rendered in the DOM harness. Timeline filtering, color theme and mobile menu state worked. Live sign-in, policy inference, shadow comparison, grant and lockdown operated through the actual HTTP handler. |
 | Original v0.1.0 archive → v0.2 upgrade-copy | A disposable store created by the shipped v0.1 CLI migrated successfully. The original database bytes were preserved. The copy retained usage history, revoked inherited sessions and completed the synthetic agent task. |
 | npm run bench | Recorded 20 serial samples per operation after warm-up. See reports/benchmark.json. |
+| Claude Code 2.1.326 | Connected to the v0.2 stdio server using a disposable configuration. |
 
-The local execution host blocked TCP listeners and Chromium startup. Local HTTP tests used inherited private streams. Installed Claude Code 2.1.326 connected to the v0.2 stdio server in a disposable configuration. The GitHub adapter used a local TLS fixture for hostname validation and response filtering. Live provider requests, model-driven editor workflows and deployment-specific isolation remain unverified.
+## Remaining limits
+
+The live check covers only GitHub's `GET /rate_limit`. The identity operation (`GET /user`) was tested with a local TLS fixture. An interactive model-driven editor task, isolation on the target deployment host and an independent security review remain outstanding.

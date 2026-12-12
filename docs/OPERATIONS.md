@@ -57,7 +57,8 @@ The existing backup and restore commands handle encrypted credential records. Us
 | npm run test:host | Loopback listener, ticket sign-in, shared CLI and MCP quota, revocation and shutdown | Passed on macOS and Ubuntu. macOS also launches the bundled command twice against one disposable store. |
 | npm run test:container | Local image, native relay, authorized payment and database task | Passed with Docker on Ubuntu. Podman and Docker Desktop on macOS remain unverified. |
 | Claude Code MCP connection check | Installed Claude Code 2.1.326 connected to the packaged stdio server using a temporary local config | Connected; an interactive model-driven task was outside the run |
-| Live provider call | Real GitHub token at the approved identity endpoint | Outside this run; external access needs an explicitly provisioned test credential |
+| Live GitHub quota | One approved `GET /rate_limit` call with a temporary Actions token, followed by grant revocation and audit verification | [Passed on a push to main](https://github.com/ujjawal-bansal/EnvShield/actions/runs/48989615254/job/150680901668). This job runs only on pushes to main. |
+| GitHub identity | TLS hostname validation and filtering of `GET /user` responses | Passed with a local TLS fixture. A live identity check needs a separately authorized user credential. |
 
 The optional container check expects the locally built envshield-agent:local image from docs/INTEGRATIONS.md. Set ENVSHIELD_RUNTIME=docker for a local Docker engine. The test uses the broker's normal launcher with image pulls disabled. Review the target runtime's filesystem, process, privilege and networking boundaries independently. [Continuous integration results](https://github.com/ujjawal-bansal/EnvShield/actions/workflows/verify.yml)
 

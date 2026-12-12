@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Added `github_rate_limit` to the CLI and MCP. Administrators can approve it independently of GitHub identity access. The response contains only the core REST limit, remaining requests and reset time.
+- Added a live GitHub quota check on pushes to `main` using a temporary Actions token and a one-request grant.
+- Updated the offline dashboard and verification report for all eight operations.
+
 ## 0.2.0 · 2026-12-10
 
 - Separated key storage, explicit externally provisioned binary keys and mandatory startup integrity verification.
