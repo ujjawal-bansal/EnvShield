@@ -19,6 +19,7 @@
     "test": "node --test test/*.test.mjs",
     "verify": "node bin/envshield.mjs verify",
     "bench": "node scripts/bench.mjs",
+    "test:mcp-clients": "node --test integration/mcp-sdk.test.mjs",
     "test:host": "node --test integration/host.test.mjs",
     "test:container": "node --test integration/container.test.mjs"
   }

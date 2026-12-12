@@ -33,6 +33,29 @@ jobs:
           ENVSHIELD_JOB_TOKEN: ${{ github.token }}
         run: node scripts/github-quota.mjs
 
+  mcp-clients:
+    name: MCP clients · TypeScript v1, v2 and Python
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '26.x'
+          package-manager-cache: false
+      - name: Install client SDKs in disposable directories
+        run: |
+          npm install --prefix "$RUNNER_TEMP/mcp-js" --ignore-scripts --no-audit --no-fund --no-save --no-package-lock @modelcontextprotocol/sdk@1.32.2 @modelcontextprotocol/client@2.5.0
+          python3 -m venv "$RUNNER_TEMP/mcp-py"
+          "$RUNNER_TEMP/mcp-py/bin/python" -m pip install --disable-pip-version-check --only-binary=:all: mcp==1.30.0
+      - name: Check discovery, schema validation, quota and revocation
+        run: |
+          export NODE_PATH="$RUNNER_TEMP/mcp-js/node_modules"
+          export ENVSHIELD_TEST_PYTHON="$RUNNER_TEMP/mcp-py/bin/python"
+          npm run test:mcp-clients
+
   verify:
     name: ${{ matrix.os }} / Node ${{ matrix.node }}
     runs-on: ${{ matrix.os }}
