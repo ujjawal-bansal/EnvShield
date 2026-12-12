@@ -95,6 +95,8 @@ jobs:
           package-manager-cache: false
       - name: Run regression tests and disposable broker checks
         run: npm test
+      - name: Recompute the audit chain and both checkpoint formats in Python
+        run: python3 -I integration/check_audit.py
       - name: Test the dashboard, CLI and MCP over loopback
         run: npm run test:host
       - name: Check native Keychain custody on the disposable Mac

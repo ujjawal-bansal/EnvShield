@@ -66,7 +66,8 @@ test("live Chrome sign-in, desktop and mobile navigation, and sign-out", async (
       const heading = await page.locator("main h1").innerText();
       if (heading === "Broker settings") {
         const section = page.locator("section").filter({ hasText: "Automatic checkpoints" });
-        assert.match(await section.innerText(), /Current/);
+        assert.match(await section.innerText(), /Current locally/);
+        assert.match(await section.innerText(), /Not configured/);
         assert.equal(await section.getByText("Event 2", { exact: true }).count(), 2);
       }
       const overflow = await page.evaluate(
