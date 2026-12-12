@@ -59,6 +59,11 @@ jobs:
         run: npm test
       - name: Test the dashboard, CLI and MCP over loopback
         run: npm run test:host
+      - name: Check native Keychain custody on the disposable Mac
+        if: runner.os == 'macOS'
+        run: |
+          npm run build:keychain
+          node --test integration/keychain.test.mjs
       - name: Test the Swift MCP bridge with fixed inputs
         if: runner.os == 'macOS'
         run: npm run test:swift
