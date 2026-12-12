@@ -4,6 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { Store } from "../src/store.mjs";
+import { initCheckpointLog } from "../src/checkpoint-log.mjs";
 import { verify, sampleGuest } from "../src/verify.mjs";
 import { seedOrders } from "../src/gateway.mjs";
 import { snapshot } from "../src/overview.mjs";
@@ -14,7 +15,15 @@ const base = fileURLToPath(new URL("../", import.meta.url)),
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "es-record-"));
 const end = Date.now();
 let now = end - 55 * 60000;
-const st = new Store(path.join(tmp,"state"), { clock: () => now });
+const home = path.join(tmp, "state");
+const checkpointLog = path.join(tmp, "demo.checkpoints.jsonl");
+const initial = new Store(home);
+try {
+  initCheckpointLog(initial, checkpointLog);
+} finally {
+  initial.close();
+}
+const st = new Store(home, { clock: () => now, checkpointLog });
 try {
   st.demoProject("demo");
   seedOrders(st, "demo");

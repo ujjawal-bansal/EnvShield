@@ -10,6 +10,7 @@ import { DatabaseSync } from "node:sqlite";
 import { Store } from "./store.mjs";
 import { backupState, restoreState } from "./state-backup.mjs";
 import { writeCheckpoint } from "./checkpoint.mjs";
+import { initCheckpointLog } from "./checkpoint-log.mjs";
 import { hash, token, tx, ref, newFile } from "./common.mjs";
 import { dispatch, toolsList } from "./broker.mjs";
 import {
@@ -635,6 +636,35 @@ export async function verify() {
         }
       },
       "A complete rollback needs a separately retained audit checkpoint.",
+    );
+    await run(
+      "Database rollback",
+      "Automatic audit checkpoints",
+      "Keep an earlier complete store, commit a lockdown and reopen the earlier copy against the updated log.",
+      "The current store verifies and the earlier copy fails its checkpoint check.",
+      () => {
+        const home = path.join(root, "journal-source");
+        const old = path.join(root, "journal-earlier");
+        const log = path.join(root, "broker.checkpoints.jsonl");
+        const original = new Store(home);
+        const keyFile = original.keyFile;
+        try {
+          original.demoProject();
+          initCheckpointLog(original, log);
+        } finally { original.close(); }
+        fs.cpSync(home, old, { recursive: true });
+        const live = new Store(home, { checkpointLog: log });
+        try {
+          live.lock(true);
+          assert.equal(live.checkpointLog.inspect().throughEvent, live.audit(1)[0].id);
+        } finally { live.close(); }
+        new Store(home, { checkpointLog: log }).close();
+        assert.throws(
+          () => new Store(old, { keyFile, checkpointLog: log }),
+          /checkpoint_history_mismatch/,
+        );
+      },
+      "The checkpoint log and launch configuration need separate protection. This fixture tests a rollback of the database alone.",
     );
     await run(
       "Separated key custody",

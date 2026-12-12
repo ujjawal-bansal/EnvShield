@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-12T18:00:56.145Z",
+  "generatedAt": "2026-12-12T18:26:38.573Z",
   "node": "v26.13.1",
   "platform": "darwin arm64",
   "checks": [
@@ -255,6 +255,17 @@
       "status": "PASS",
       "severity": "high",
       "limitation": "A complete rollback needs a separately retained audit checkpoint.",
+      "remediation": "Keep this regression check passing."
+    },
+    {
+      "category": "Database rollback",
+      "control": "Automatic audit checkpoints",
+      "procedure": "Keep an earlier complete store, commit a lockdown and reopen the earlier copy against the updated log.",
+      "expected": "The current store verifies and the earlier copy fails its checkpoint check.",
+      "actual": "The current store verifies and the earlier copy fails its checkpoint check.",
+      "status": "PASS",
+      "severity": "high",
+      "limitation": "The checkpoint log and launch configuration need separate protection. This fixture tests a rollback of the database alone.",
       "remediation": "Keep this regression check passing."
     },
     {
