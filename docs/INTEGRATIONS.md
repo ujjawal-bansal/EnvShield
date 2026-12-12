@@ -21,11 +21,41 @@ Replace /private/agent with an existing private directory you own. The guest fil
 3. Configure a client using absolute paths to Node, the installed EnvShield CLI and its session file. Keep these settings outside repositories an agent can modify. The project protection command emits an inert configuration example for review.
 4. Ask the agent to check the status of synthetic payment 1 and list the first two orders. It can inspect its remaining budget with session_status.
 
-The bridge implements newline-delimited JSON-RPC over stdio. It supports tools/list, tools/call, ping, the initialized notification, and version negotiation across the 2024-11-05, 2025-03-26, 2025-06-18 and 2025-11-25 revisions. Standard output carries protocol messages only. The native host test starts the CLI bridge for each revision, lists the available tools and requests one synthetic order from a running broker. A final quota check accounts for all four calls and a payment lookup through the CLI.
+The bridge exchanges newline-delimited JSON-RPC messages over stdio. Standard output carries only protocol messages. Each process uses one short-lived grant. Start a separate bridge for each independent task.
+
+### MCP compatibility
+
+| Tested revision | Connection setup | Successful tool result |
+|---|---|---|
+| `2024-11-05`, `2025-03-26` | `initialize`, then `notifications/initialized` | JSON in a text block |
+| `2025-06-18`, `2025-11-25` | Same handshake | Matching text and `structuredContent`, with an `outputSchema` on each listed tool |
+| `2026-07-28` | Request metadata on every request. `server/discover` is optional. | Both result formats, plus `resultType` and server identity |
+
+The host test starts the CLI bridge for each revision and lists one synthetic order through a live broker. The five order calls and a CLI payment lookup share a six-request quota. The bridge implements tool discovery and calls. It does not provide MCP over HTTP, resources, subscriptions, prompts or model sampling. The separate HTTP agent route speaks the [EnvShield API](API.md).
 
 Each discovery request reads the active grant. For example, an orders-only grant exposes `list_orders` and the four session helpers. A client that calls a hidden operation directly still receives a broker denial. Reconnect with a fresh session file after revocation or expiry.
 
 Claude Code 2.1.326 reported Connected in a disposable config. The [interactive validation](VALIDATION.md) used JSON-RPC over the CLI's stdio connection. Native editor tool selection remains unverified.
+
+### Reproduce the SDK tests
+
+The offline demo and `npm run test:host` require no MCP packages. The optional SDK tests install three client libraries in temporary folders. Run the following from the checkout with Node 26, npm and Python 3.12 or 3.13. The installation requires registry access. Each test runs a local synthetic broker and a fresh grant. No model account, API key or editor configuration is needed.
+
+```sh
+(
+  set -e
+  work="$(mktemp -d)"
+  trap 'rm -rf "$work"' EXIT
+  npm install --prefix "$work/js" --ignore-scripts --no-audit --no-fund --no-save --no-package-lock @modelcontextprotocol/sdk@1.32.2 @modelcontextprotocol/client@2.5.0
+  python3 -m venv "$work/py"
+  "$work/py/bin/python" -m pip install --only-binary=:all: mcp==1.30.0
+  export NODE_PATH="$work/js/node_modules"
+  export ENVSHIELD_TEST_PYTHON="$work/py/bin/python"
+  npm run test:mcp-clients
+)
+```
+
+The TypeScript clients use a payment-only grant. The v2 test requires negotiation of the 2026 revision. The Python client receives only order access. Each client compares the two result formats, exhausts its one-request allowance and checks that the live connection loses access after the broker revokes the grant.
 
 ### Apple Foundation Models on Mac
 
@@ -84,7 +114,13 @@ Tool approval prompts are controlled by each client. Approving a broker policy o
 
 Call the eight typed tools in docs/API.md through the same stdio protocol or POST /api/agent with a session bearer. Use envshield request payment_status --args '{"id":1}' --session /private/agent/task.session for a terminal smoke test. The client bridge opens only a loopback connection and never opens the vault.
 
-[Initialization-era MCP stdio transport](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports)
+For `2026-07-28`, put the protocol version and client capabilities in `params._meta` on each request. The example below lists tools without a preceding handshake.
+
+```json
+{"jsonrpc":"2.0","id":"list-1","method":"tools/list","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{}}}}
+```
+
+[Stdio with initialization](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports) · [Per-request stdio](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/stdio) · [Discovery](https://modelcontextprotocol.io/specification/2026-07-28/server/discover) · [Tool results](https://modelcontextprotocol.io/specification/2026-07-28/server/tools)
 
 ## GitHub core REST quota
 

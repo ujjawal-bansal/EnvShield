@@ -41,6 +41,10 @@ The two GitHub tools require separate policy grants. A quota lookup uses one Env
 
 MCP `tools/list` checks the session with the broker on every discovery request. It returns the four session helpers above and the operation tools in that grant. Discovery consumes no task quota. A revoked or expired session, an unreachable broker or an invalid scope produces JSON-RPC error `-32001` without a tool list. An exhausted grant still shows its scope. The broker checks remaining capacity at call time, including for clients with cached tool definitions.
 
+For the [five tested MCP revisions](INTEGRATIONS.md#mcp-compatibility), each successful result must match the tool’s declared fields and types. Unexpected response fields, including nested ones, produce `invalid_tool_result` without returning the original payload. Clients using the June 2025 revision or newer receive the same successful value as serialized text and structured data. Tool execution errors have `isError: true` and a text code only.
+
+With `2026-07-28`, `server/discover` reports supported versions and capabilities. It does not list session tools. Discovery and tool listings use private caching with a zero lifetime. Missing required request metadata returns `-32602`. Unsupported per-request versions return `-32022` with the requested and supported versions. Client-supplied identity and capabilities confer no permissions. Earlier revisions retain initialization and ping.
+
 Extra fields are rejected. Common outcomes include policy_denied, reference_unavailable, invalid_arguments, session_expired, session_revoked, rate_limit, session_quota, daily_quota, budget_exhausted, lockdown, canary_detected, redirect_blocked, upstream_schema and upstream_denied. Invalid bearers cannot enumerate projects.
 
 Example request and response:

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Added MCP `2026-07-28` discovery and per-request version negotiation while retaining the four earlier stdio revisions.
+- Added structured results for compatible clients and closed output schemas for all eight tools. Unexpected fields now fail validation before either result format is sent.
+- Added integration tests with both TypeScript SDK generations and the Python MCP client, including revocation on a live connection.
 - Added an optional automatic checkpoint log with startup verification and rollback checks during broker recovery. Settings now shows the latest checkpoint and audit event.
 - Added a whole-database rollback exercise to the verification lab and refreshed the offline demo.
 - Added optional macOS Keychain storage for broker startup and both recovery formats. The default file provider remains available on macOS and Linux.

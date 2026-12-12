@@ -51,7 +51,7 @@ On a MacBook Air M1, use a native arm64 build of Node. The default demo needs no
 
 The optional GitHub adapter supports two independently approved operations. `github_identity` returns the account type. `github_rate_limit` returns the core REST limit, remaining requests and reset time. Both use the project's encrypted `GITHUB_TOKEN` binding. Existing identity grants cover only the account lookup. [Configure a quota-only agent](docs/INTEGRATIONS.md#github-core-rest-quota)
 
-MCP clients discover only the tools in their current grant and four session helpers. On a compatible Mac, [try the optional Swift client](docs/INTEGRATIONS.md#apple-foundation-models-on-mac) with `npm run test:swift` for fixed inputs or `npm run demo:apple` for on-device tool selection. Both commands use a fresh synthetic store.
+MCP clients discover only the tools in their current grant and four session helpers. The [compatibility table](docs/INTEGRATIONS.md#mcp-compatibility) covers five stdio revisions, including per-request discovery and structured results. On a compatible Mac, [try the optional Swift client](docs/INTEGRATIONS.md#apple-foundation-models-on-mac) with `npm run test:swift` for fixed inputs or `npm run demo:apple` for on-device tool selection. Both commands use a fresh synthetic store.
 
 ## Why EnvShield exists
 
@@ -111,7 +111,7 @@ flowchart TD
 | AES-256-GCM, HKDF-SHA256, HMAC-SHA256 and random opaque capabilities | Use the runtime's established crypto and TLS libraries. A managed KMS adds an online dependency. libsodium would be another sensible implementation with an extra native package. Stored bearer digests allow immediate revocation, which a self-contained JWT would still need server state to support. | Random 96-bit nonces and authenticated reference names detect record changes. Key possession controls recovery. Audit HMAC cannot attest an entire restored snapshot's freshness. | Standard runtime/OpenSSL components, with upstream notices. No external KMS charges. |
 | Structured HTTP adapters and TLS | Fixed host, method, route and response schema replace the need for a generic MITM proxy or local CA. Local mock HTTP uses an inherited anonymous channel. | Limits agent-selected destinations and reflected output. Every new service needs an explicit adapter. Mock child startup adds latency. | Node networking and OS trust store, no proxy vendor or hosting charge. |
 | Numeric WebAssembly guest; optional Podman/Docker | Capability-free Wasm can exercise enforceable isolation without kernel setup. Native per-OS sandboxes diverge across macOS and Linux. Containers can run broader workloads, with a local VM on macOS. | The verified guest has no host imports. Native plugins and editors do not inherit this property. Container tests require an installed runtime. | Built-in WebAssembly. Podman is open source. No Docker Desktop subscription is required. |
-| Minimal initialization-era MCP stdio | A small tools-only surface avoids an external SDK dependency for the offline build. Official SDKs simplify broader protocol support and are a sensible migration path. | Explicit bounded framing and integration tests. The project owns version negotiation and future protocol maintenance. | JSON-RPC over stdio; MIT implementation, no model subscription. |
+| MCP tools over stdio | The bridge runs with Node alone. Optional integration tests use official TypeScript and Python SDKs. | EnvShield maintains version negotiation, bounded messages and response validation. | JSON-RPC over stdio. No model subscription required. |
 | node:test, disposable fixtures, local deployment | Unit, integration and process-level CLI tests share the runtime. | The core suite runs offline. A separate GitHub Actions job checks the quota endpoint with a temporary repository token. | Local test runner, zero recurring cost. |
 
 [Node cryptography](https://nodejs.org/api/crypto.html) · [Node SQLite authorizer](https://nodejs.org/api/sqlite.html) · [WebAssembly security model](https://webassembly.org/docs/security/) · [Architecture decisions](docs/adr/)
@@ -206,4 +206,4 @@ docs/       Architecture decisions, integration instructions and trust model
 reports/    Executed verification, benchmark and offline console
 ```
 
-**Next development milestones** are a broader MCP compatibility matrix, native container boundary tests and additional reviewed service adapters. The current release does not require any of them to complete its included offline demonstration.
+**Next development milestones** are native container boundary tests, interactive editor checks and additional reviewed service adapters. The current release does not require any of them to complete its included offline demonstration.
