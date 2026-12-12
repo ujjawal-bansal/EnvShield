@@ -10,7 +10,7 @@ The local demonstration costs **₹0**, works offline after Node is installed an
 
 For a fresh Mac installation, extract the whole ZIP and double-click **Start-EnvShield.command** inside it. Open **http://127.0.0.1:4318**. Click **Choose file**, press **Command + Shift + G** and paste the full `.ticket` path printed in Terminal. Press Return to select it. [Operating guide, v1 copy upgrade and deployment checks](docs/OPERATIONS.md).
 
-New stores keep their raw key in a separate private directory. Startup validates the database's key binding, the ordered audit log, its authenticated head and signed current policies. An operator-supplied checkpoint can also detect a full database rollback. Use a dedicated OS identity when deploying these controls.
+By default, new stores keep their raw key in a separate private directory. The development branch also supports [optional macOS Keychain storage](docs/OPERATIONS.md#macos-keychain). Startup validates the database's key binding, the ordered audit log, its authenticated head and signed current policies. An operator-supplied checkpoint can also detect a full database rollback. Use a dedicated OS identity when deploying these controls.
 
 ## Run the project
 
@@ -30,13 +30,14 @@ Open **http://127.0.0.1:4317** and select the private dashboard ticket file whos
 
 **Open [the recorded dashboard](reports/EnvShield-Demo.html)** directly in a browser to explore a synthetic session without starting a server. Its graphs and decisions come from actual broker operations on a scripted fixture clock. It has working navigation, filtering, theme selection and exports. Mutations require the live console.
 
-On a MacBook Air M1, use a native arm64 build of Node. No compiler, Xcode project, GPU, container VM, account, billing card, cloud deployment or model download is needed. All examples below use envshield as shorthand for node bin/envshield.mjs. Running ./bin/envshield.mjs directly also works from the extracted repository on POSIX systems.
+On a MacBook Air M1, use a native arm64 build of Node. The default demo needs no compiler, Xcode project, GPU, container VM, account, billing card, cloud deployment or model download. The optional Keychain module requires Apple Command Line Tools and matching Node headers. All examples below use envshield as shorthand for node bin/envshield.mjs. Running ./bin/envshield.mjs directly also works from the extracted repository on POSIX systems.
 
 ## What is implemented
 
 | Area | Working behavior |
 |---|---|
 | Encrypted vault | Per-project AES-256-GCM records, authenticated reference bindings, safe inventory, add/rotate/disable/delete, encrypted backups and key-assisted recovery |
+| Master key | Private file by default, externally supplied file or optional macOS Keychain entry. The selected provider must supply the same key on every start. |
 | Project migration | Recursive bounded dotenv discovery, dry-run, no-clobber import, opaque references, Git ignore rules, opt-in Git hook and an inert MCP configuration example |
 | Permission compiler | Deterministic candidates from recognized variable names and the configured fixture database. Explicit admin approval installs a private trusted revision |
 | Task authorization | Project, agent and operation scope; bounded lifetime, optional narrower grants, revocation and global lockdown |
@@ -156,7 +157,7 @@ Use the existing `backup` command below to transfer one project's secret records
 ./bin/envshield.mjs restore ./demo.vault --recovery-key ~/.envshield.keys/master.key --home ~/.envshield-recovery --apply
 ```
 
-Choose a fresh private recovery directory outside any agent-accessible checkout for real data. Check the restored inventory, review a manifest and authorize a new session. Conflicting existing values abort the whole restoration.
+The first restore checks the encrypted records without opening a destination. Use `--recovery-keychain NAME` to read the original key from Keychain for either backup format. Choose a fresh private recovery directory outside any agent-accessible checkout for real data. Check the restored inventory, review a manifest and authorize a new session. Conflicting existing values abort the whole restoration.
 
 **Emergency response.** Lockdown blocks admissions across projects and revokes sessions. Disable a particular reference, review the timeline, rotate the real credential at its issuer and update the broker with an owner-only input file. Resume permits new grants. Old sessions stay revoked. In-flight requests may already have reached their service.
 
@@ -166,6 +167,7 @@ Choose a fresh private recovery directory outside any agent-accessible checkout 
 |---|---|
 | init, scan, protect, hook, demo-setup | Project registration, discovery, migration, Git guard, synthetic service setup |
 | list, add, rotate, disable, enable, delete | Credential lifecycle. Add and rotate take a private input file, delete requires --confirm |
+| keychain-enroll NAME --input FILE | Copy a private 32-byte master key into a new macOS Keychain entry. Select it with `--keychain NAME`. |
 | backup, restore | Export and import encrypted credentials for one project |
 | backup-state, restore-state | Back up the broker database and verify or restore a locked copy in a fresh directory |
 | policy, compile, validate, simulate, approve | Export trusted policy, suggest, validate, compare trace and install approved revision |
@@ -192,6 +194,7 @@ Run envshield --help for exact flags. Use --out FILE for no-clobber JSON exports
 ```text
 bin/        Administrator CLI and agent entry points
 src/        Vault, policies, broker, adapters, audit, server and verification
+native/     Optional macOS Keychain module
 web/        Local dashboard assets
 isolation/  Optional native-container agent
 examples/   Portable policy and readable/compiled WebAssembly task
@@ -202,4 +205,4 @@ docs/       Architecture decisions, integration instructions and trust model
 reports/    Executed verification, benchmark and offline console
 ```
 
-**Next development milestones** are a dedicated keychain-backed master-key provider, automated publication of independently protected checkpoints, a broader MCP compatibility matrix, native container boundary tests and additional reviewed service adapters. The current release does not require any of them to complete its included offline demonstration.
+**Next development milestones** are automated publication of independently protected checkpoints, a broader MCP compatibility matrix, native container boundary tests and additional reviewed service adapters. The current release does not require any of them to complete its included offline demonstration.

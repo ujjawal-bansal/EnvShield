@@ -2,12 +2,13 @@
 
 ## Unreleased
 
+- Added optional macOS Keychain storage for broker startup and both recovery formats. The default file provider remains available on macOS and Linux.
+- Fixed project restore previews creating a database and key file. A missing or incorrect archive key now stops the import before opening the destination.
 - Added encrypted broker snapshots with `backup-state` and a verification-first `restore-state` command. Recovered brokers retain usage and policy history and start locked with all inherited sessions revoked.
 - Added a recovery check in the verification lab and a restore event in every project's timeline.
 - Scoped MCP tool discovery to the current grant. Revoked and expired sessions can no longer list tools.
 - Added a Swift MCP example with separate commands for fixed-input checks and optional Apple on-device tool selection.
 - Updated the verification report to check payment-only discovery, blocked order access and quota accounting.
-
 - Added `github_rate_limit` to the CLI and MCP. Administrators can approve it independently of GitHub identity access. The response contains only the core REST limit, remaining requests and reset time.
 - Added a live GitHub quota check on pushes to `main` using a temporary Actions token and a one-request grant.
 - Updated the offline dashboard and verification report for all eight tools.

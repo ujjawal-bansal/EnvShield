@@ -16,9 +16,36 @@ ENVSHIELD_HOME="$HOME/.envshield-v2" npm run demo
 
 ## Key custody
 
-A new database at /private/path/state automatically gets an owner-only sibling directory /private/path/state.keys containing master.key. This keeps the raw key out of a database-directory copy. Both directories still rely on the broker's OS identity. Keep the key on a separately protected volume or supply an owner-only key from your existing secret provisioning process for stronger operational separation.
+By default, a new database at `/private/path/state` gets an owner-only sibling directory `/private/path/state.keys` containing `master.key`. This keeps the raw key out of a database-directory copy. Both directories still rely on the broker's OS identity. Keep the key on a separately protected volume or supply an owner-only key from your existing secret provisioning process for stronger operational separation.
 
-For an externally provisioned key, set ENVSHIELD_KEY_FILE or use --key-file with the absolute path of a 32-byte binary file before first initialization. Its immediate parent must be owner-only. The path must lie outside the state tree. Supply the same key on every subsequent start. An absent or incorrect key stops startup. The doctor command reports the effective key path and schema. Protect recovery copies of the key separately from the backups they unlock.
+For an externally provisioned key, set ENVSHIELD_KEY_FILE or use --key-file with the absolute path of a 32-byte binary file before first initialization. Its immediate parent must be owner-only. The path must lie outside the state tree. Supply the same key on every subsequent start. An absent or incorrect key stops startup. The `doctor` command reports the provider, key path when applicable, and schema. Protect recovery copies of the key separately from the backups they unlock.
+
+### macOS Keychain
+
+This option is available in the development checkout. Use a trusted broker terminal with Apple Command Line Tools and a Node installation that includes `include/node/node_api.h`. Build locally under the account that runs the broker. The compiled module stays in the private `build` directory.
+
+For a new store, start with 32 random binary bytes provisioned on a separate protected volume. The example assumes the file and its immediate parent are accessible only to the broker owner. Use a unique alias of 1–40 lowercase letters, digits or hyphens, starting with a letter.
+
+```sh
+npm run build:keychain
+./bin/envshield.mjs keychain-enroll dev-mac --input /Volumes/Recovery/envshield/master.key
+export ENVSHIELD_HOME="$HOME/.envshield-keychain-demo"
+export ENVSHIELD_KEYCHAIN=dev-mac
+./bin/envshield.mjs init --project local
+./bin/envshield.mjs doctor
+./Start-EnvShield.command
+```
+
+Check that `doctor` returns `keyProvider` equal to `macos-keychain`, a null `keyFile` and true `auditIntegrity`. The alias must be supplied at every start through the trusted launch environment or the CLI option `--keychain dev-mac`. Launch from that terminal when using the exported settings. Keep `ENVSHIELD_KEY_FILE` unset and omit `--key-file`. An explicit Keychain request stops on errors without trying a file.
+
+Enrollment copies the key once. It refuses duplicate aliases and leaves the input untouched. For an existing v2 store, enroll its exact master key, keep its existing home and verify it with `doctor`. Any existing key files remain usable, including the default sibling key if a later launch omits the alias. Keep a protected offline recovery copy, rehearse recovery, and account for those files before relying on Keychain alone. Losing all copies makes the store unrecoverable. Complete a v1 upgrade in file mode first.
+
+### Recover with a Keychain entry
+
+Use `--recovery-keychain dev-mac` in place of `--recovery-key FILE` for either recovery format. The recovery option always identifies the **source** key. A protected file containing the same bytes can recover an archive if the original Mac is unavailable.
+
+- For `restore-state`, follow the [recovery drill](#rehearse-and-restore) using the Keychain recovery option. The restored database remains bound to the original key. Use `--keychain dev-mac` on subsequent commands, including `doctor` and `resume`.
+- For `restore`, the preview checks the archive in memory. Applying it opens the destination with its own configured provider and re-encrypts the records. For example, `./bin/envshield.mjs restore project.vault --recovery-keychain dev-mac --home "$target" --keychain new-mac --apply` uses a separately enrolled destination key. Conflicts are checked when applying. Project archives contain no audit checkpoint.
 
 ## Upgrade from 0.1
 
@@ -69,7 +96,7 @@ The SQLite backup includes committed changes in the write-ahead log. A continuou
 
 ### Rehearse and restore
 
-Use the matching original key or a separately protected recovery copy. The key must be an owner-only 32-byte file in an owner-only directory. The example below assumes the original key is still accessible. A verification run uses temporary storage and leaves the destination untouched.
+Use the matching original key or a separately protected recovery copy. The file-mode example below assumes the original key is still accessible as an owner-only 32-byte file in an owner-only directory. [Keychain recovery](#recover-with-a-keychain-entry) uses an alias instead. A verification run uses temporary storage and leaves the destination untouched.
 
 ```sh
 key="$source_home.keys/master.key"
@@ -84,7 +111,7 @@ Review the project and reference counts and `throughEvent`. The checkpoint must 
 ./bin/envshield.mjs doctor --home "$target" --key-file "$key" --checkpoint "$anchor"
 ```
 
-The applied restore requires an explicit, unused destination. It records a `store.restored` event, removes registrations for old workspace paths, revokes every inherited session and locks all projects. The original broker is unaffected. Keep using `--key-file` or `ENVSHIELD_KEY_FILE` on every subsequent start. Recovery leaves the key in its original location.
+The applied restore requires an explicit, unused destination. It records a `store.restored` event, removes registrations for old workspace paths, revokes every inherited session and locks all projects. The original broker is unaffected. For file-based recovery, keep using `--key-file` or `ENVSHIELD_KEY_FILE` on every subsequent start. Recovery leaves the key in its original location.
 
 Before resuming, stop the old writer and check the recovered policies, quotas, upstream rotations and revocations since the snapshot. Re-register trusted workspaces on the new host. Recover application databases separately. For the bundled synthetic demo only, `demo-setup` recreates its sample orders. After review, run `./bin/envshield.mjs resume --home "$target" --key-file "$key"` and issue fresh grants. Old session files remain unusable. Keep only one authoritative writer.
 
