@@ -10,7 +10,7 @@ The local demonstration costs **₹0**, works offline after Node is installed an
 
 For a fresh Mac installation, extract the whole ZIP and double-click **Start-EnvShield.command** inside it. Open **http://127.0.0.1:4318**. Click **Choose file**, press **Command + Shift + G** and paste the full `.ticket` path printed in Terminal. Press Return to select it. [Operating guide, v1 copy upgrade and deployment checks](docs/OPERATIONS.md).
 
-By default, new stores keep their raw key in a separate private directory. The development branch also supports [optional macOS Keychain storage](docs/OPERATIONS.md#macos-keychain). Startup validates the database's key binding, the ordered audit log, its authenticated head and signed current policies. An operator-supplied checkpoint can also detect a full database rollback. Use a dedicated OS identity when deploying these controls.
+By default, new stores keep their raw key in a separate private directory. The development branch also supports [optional macOS Keychain storage](docs/OPERATIONS.md#macos-keychain). Startup validates the database's key binding, the ordered audit log, its authenticated head and signed current policies. To detect a rollback to an older, internally consistent database, keep a signed checkpoint or [enable automatic checkpoints](docs/OPERATIONS.md#automatic-checkpoints) on separate protected storage. Use a dedicated OS identity when deploying these controls.
 
 ## Run the project
 
@@ -43,7 +43,7 @@ On a MacBook Air M1, use a native arm64 build of Node. The default demo needs no
 | Task authorization | Project, agent and operation scope; bounded lifetime, optional narrower grants, revocation and global lockdown |
 | Network and DB gateways | Closed HTTP and SQL templates, response enums, read-only SQLite with an authorizer, bound parameters, row cap and worker deadline |
 | Budget firewall | Atomic request reservation, session cap, rolling rate, UTC daily quota, simulated spending, quota alerts |
-| Monitoring | Chronological HMAC-chained events, searchable audit export, monitored synthetic canaries and configurable revocation |
+| Monitoring | Chronological HMAC-chained events, optional automatic checkpoints, searchable audit export, monitored synthetic canaries and configurable revocation |
 | Policy simulation | Grant differences, changed limits, recorded operation replay, unused-grant review and revision history |
 | Agent interfaces | Isolated local Wasm guest, stdio MCP, loopback JSON API, deterministic demo agent, experimental native-container relay |
 | Assurance | Disposable defensive verification fixtures, downloadable reports, configuration score with weighted evidence and real remediation steps |
@@ -169,6 +169,7 @@ The first restore checks the encrypted records without opening a destination. Us
 | list, add, rotate, disable, enable, delete | Credential lifecycle. Add and rotate take a private input file, delete requires --confirm |
 | keychain-enroll NAME --input FILE | Copy a private 32-byte master key into a new macOS Keychain entry. Select it with `--keychain NAME`. |
 | backup, restore | Export and import encrypted credentials for one project |
+| checkpoint, check-checkpoint, init-checkpoint-log | Save or verify one signed audit checkpoint, or start an automatic log for an existing store. Choose the log with `--checkpoint-log FILE`. |
 | backup-state, restore-state | Back up the broker database and verify or restore a locked copy in a fresh directory |
 | policy, compile, validate, simulate, approve | Export trusted policy, suggest, validate, compare trace and install approved revision |
 | grant, revoke, lockdown, resume | Create scoped tasks, terminate sessions and control global admission |
@@ -205,4 +206,4 @@ docs/       Architecture decisions, integration instructions and trust model
 reports/    Executed verification, benchmark and offline console
 ```
 
-**Next development milestones** are automated publication of independently protected checkpoints, a broader MCP compatibility matrix, native container boundary tests and additional reviewed service adapters. The current release does not require any of them to complete its included offline demonstration.
+**Next development milestones** are a broader MCP compatibility matrix, native container boundary tests and additional reviewed service adapters. The current release does not require any of them to complete its included offline demonstration.

@@ -38,7 +38,11 @@ The synthetic DB is separate from broker state. SQLite has filesystem permission
 
 ## Detection and residual risks
 
-The audit chain authenticates ordered, allowlisted event data. No user-supplied unknown tool, raw request body, bearer or upstream error is logged. Verify the chain using the doctor command. Startup checks the authenticated tail. A complete rollback needs an independently protected checkpoint at or after the missing history to detect it. See docs/OPERATIONS.md. Audit exports contain operational metadata, including names, and should be shared accordingly.
+The audit chain authenticates ordered, allowlisted event data. No user-supplied unknown tool, raw request body, bearer or upstream error is logged. Verify the chain using the doctor command. Startup checks the authenticated tail. A complete rollback needs an independently protected checkpoint at or after the missing history to detect it. See the [checkpoint guide](OPERATIONS.md#automatic-checkpoints). Audit exports contain operational metadata, including names, and should be shared accordingly.
+
+Automatic publication appends a signed chain to a separate file. A new broker process verifies the full log. A running process rechecks its last verified line and validates new lines before advancing the checkpoint. Earlier edits to the log may only surface at restart. Protect the log, its retention policy and the launch environment independently. An actor who can roll back both the database and the log together, omit the configuration or use the broker key can defeat this check. The file alone cannot establish independent retention.
+
+SQLite commits before the separate file is synced. A crash between those operations leaves a window in which the newest changes lack an external checkpoint. On a verified restart, the broker can append a newer authentic database head. The log covers audit history, so it cannot detect every possible change to unaudited data. Keep encrypted backups for recovery.
 
 The canary detects exact decoy submissions in the monitored lookup fields. It cannot observe copied files, arbitrary strings sent elsewhere or passive inspection. The default action revokes the submitting session. A canary is synthetic and grants no provider access.
 

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added an optional automatic checkpoint log with startup verification and rollback checks during broker recovery. Settings now shows the latest checkpoint and audit event.
+- Added a whole-database rollback exercise to the verification lab and refreshed the offline demo.
 - Added optional macOS Keychain storage for broker startup and both recovery formats. The default file provider remains available on macOS and Linux.
 - Fixed project restore previews creating a database and key file. A missing or incorrect archive key now stops the import before opening the destination.
 - Added encrypted broker snapshots with `backup-state` and a verification-first `restore-state` command. Recovered brokers retain usage and policy history and start locked with all inherited sessions revoked.

@@ -11,6 +11,19 @@ The broker binds IPv4 loopback on port 4317 by default. The Host header must exa
 
 The launcher writes a fresh private ticket for each server process. Select it in the dashboard. It lives only in page memory and expires when the server exits. Each agent session holds a different random 256-bit capability. Only its SHA-256 digest is kept in the broker database. A private grant file carries the bearer to the trusted launcher or agent-only identity. Do not commit either file.
 
+### Checkpoint status
+
+The administrator response from `GET /api/state` includes `checkpointLog`. When automatic publication is off, this field is null. Otherwise it reports a broker-wide state.
+
+| State | Meaning |
+|---|---|
+| `current` | `throughEvent` matches `currentEvent` at the time of inspection. |
+| `behind` | The latest committed audit event is ahead of the retained checkpoint. Check the next refresh and investigate persistent lag. |
+| `unavailable` | The broker could not verify the log. Check storage and permissions. |
+| `restart` | A database commit succeeded but checkpoint publication failed. Reconcile the change before retrying. |
+
+The response excludes the log path, signatures and tags. The [operating guide](OPERATIONS.md#automatic-checkpoints) covers restart and recovery. If an operation returns `checkpoint_publication_failed_after_commit`, inspect the recorded outcome before sending another request. A lockdown or revocation can take effect even when the log is unavailable.
+
 ## Agent tools
 
 | Tool | Arguments | Result or restriction |

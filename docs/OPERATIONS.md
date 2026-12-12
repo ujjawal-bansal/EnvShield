@@ -73,6 +73,36 @@ ENVSHIELD_CHECKPOINT=/private/checkpoints/release-1.json ENVSHIELD_HOME=/path/to
 
 Create the checkpoint's parent directory first. Publish each revision under a new filename and retain the latest trusted copy outside the database tree. Set ENVSHIELD_CHECKPOINT in the trusted launcher. A missing, altered, foreign or unreached checkpoint blocks opening the broker through that launcher. This protects the recorded prefix. Rollback of changes after the most recent checkpoint remains possible. The operator must protect the checkpoint and its configuration from the same party able to restore the database.
 
+### Automatic checkpoints
+
+Use this option to detect a database restored behind a retained audit event. Start with an existing, verified v2 store and a fresh log file. Keep the log on separately protected storage outside the database directory, the key directory and the agent checkout. The example uses a private local directory for a rehearsal. For deployment, arrange independent retention and protect the launcher configuration. The broker account can modify ordinary files it owns.
+
+Run these commands from the trusted checkout. Replace the example home with your actual broker home. For a first initialization, leave `ENVSHIELD_CHECKPOINT_LOG` unset. If you already have a trusted manual checkpoint, pass `--checkpoint FILE` to `init-checkpoint-log` to verify it before creating the log.
+
+```sh
+export ENVSHIELD_HOME="$HOME/.envshield-v2"
+mkdir -p -m 700 "$HOME/envshield-checkpoints"
+log="$HOME/envshield-checkpoints/broker.checkpoints.jsonl"
+./bin/envshield.mjs init-checkpoint-log "$log"
+export ENVSHIELD_CHECKPOINT_LOG="$log"
+./bin/envshield.mjs doctor
+./Start-EnvShield.command
+```
+
+The initialization command refuses to overwrite an existing file. Use `ENVSHIELD_CHECKPOINT_LOG` or `--checkpoint-log FILE` for **every writer and restart**. Use a single checkpoint source per invocation. If moving from `ENVSHIELD_CHECKPOINT`, remove the old setting after successful initialization and before selecting the log. Launch from the configured terminal. Finder launches can have a different environment.
+
+In **Settings → Automatic checkpoints**, compare the last checkpoint with the latest audit event across all projects. The same counts appear as `checkpointLog.throughEvent` and `currentEvent` in `doctor`. A null `checkpointLog` means automatic publication is off for that process. A current status confirms the event match. Check storage retention separately.
+
+Each line authenticates a store identifier, an event number, the audit signature and the previous checkpoint tag. One line can cover multiple events. Startup checks the chain and the matching database prefix. A configured writer appends and syncs a new line after an audited commit. Concurrent processes must use the same SQLite database and the same log. The log grows with activity. Monitor available space and retain archived copies independently.
+
+| Condition | Operator action |
+|---|---|
+| Missing, incomplete, altered or mismatched log | Stop writers. Recover the trusted file and confirm that it belongs to this database. Preserve all copies for diagnosis. Starting a replacement log would discard the previous rollback evidence. |
+| `checkpoint_publication_failed_after_commit` | A database change already committed. Check the audit trail and external service before retrying. Restore storage access and restart the broker with the trusted log. The running broker blocks new grants and agent work. Emergency lockdown and revocation can still commit locally. |
+| `restore-state` rejects an older backup | Find a current snapshot covering the latest protected event. Review intervening changes and revocations before any recovery from older media. |
+
+For full-state backup and recovery, use the configured log in place of the manual `--checkpoint` option in the examples below. Both restore modes verify the log without publishing the staged restore event. Stop the previous writer before opening the recovered broker against that log. The first verified start publishes the new audit head. Never point two independent database copies at one live log.
+
 ## Recover all broker projects
 
 Use `backup-state` for an encrypted snapshot of the open broker database. Use `backup` for a single project's credential records. Each format has its own restore command.
