@@ -126,7 +126,7 @@ export function snapshot(store, selected, report) {
     local = events.filter(
       (e) =>
         e.project === project ||
-        ["access.locked", "access.resumed"].includes(e.kind),
+        ["access.locked", "access.resumed", "store.restored"].includes(e.kind),
     );
   const sessions = store
     .all(

@@ -8,6 +8,8 @@ import { spawn } from "node:child_process";
 import { Readable, Writable } from "node:stream";
 import { DatabaseSync } from "node:sqlite";
 import { Store } from "./store.mjs";
+import { backupState, restoreState } from "./state-backup.mjs";
+import { writeCheckpoint } from "./checkpoint.mjs";
 import { hash, token, tx, ref, newFile } from "./common.mjs";
 import { dispatch, toolsList } from "./broker.mjs";
 import {
@@ -581,6 +583,36 @@ export async function verify() {
           target.close();
         }
       },
+    );
+    await run(
+      "Broker recovery",
+      "Encrypted snapshot and mandatory lockdown",
+      "Back up an open store and restore against a signed checkpoint. Compare usage, policy and audit history, then resume the copy.",
+      "The copy starts locked. Prior grants stay revoked after resume. The source stays active.",
+      async () => {
+        const bearer = reset();
+        const file = path.join(root, "broker.vault");
+        const checkpoint = path.join(root, "recovery.json");
+        const destination = path.join(root, "broker-copy");
+        const history = st.audit(-1);
+        writeCheckpoint(st, checkpoint);
+        await backupState(st, file, checkpoint);
+        const result = restoreState(file, st.keyFile, { destination, checkpoint });
+        assert(result.checkpointVerified && result.restored);
+        const copy = new Store(destination, { keyFile: st.keyFile });
+        try {
+          assert(copy.locked() && copy.verifyAudit());
+          assert.deepEqual(copy.project(project).policy, st.project(project).policy);
+          assert.deepEqual(copy.all("SELECT * FROM uses"), st.all("SELECT * FROM uses"));
+          assert.deepEqual(copy.audit(-1).slice(1), history);
+          copy.lock(false);
+          assert.throws(() => copy.session(bearer), /session_revoked/);
+          assert(st.session(bearer));
+        } finally {
+          copy.close();
+        }
+      },
+      "The snapshot covers the broker database. External services and separate orders databases require their own recovery plan.",
     );
     await run(
       "Audit privacy and integrity",

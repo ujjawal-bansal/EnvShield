@@ -193,6 +193,8 @@
       "canary.triggered": "Canary triggered",
       "quota.reached": "Quota reached",
       "project.protected": "Project protected",
+      "store.restored": "Broker restored in lockdown",
+      "backup.restored": "Project credentials restored",
       "access.locked": "Broker locked",
       "access.resumed": "Broker resumed",
     })[k] || k;
