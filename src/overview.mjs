@@ -110,6 +110,17 @@ export function health(store, project, report) {
     checks,
   };
 }
+function checkpointStatus(store) {
+  if (!store.checkpointLog) return null;
+  if (store.checkpointFailed) return { state: "restart" };
+  try {
+    const { throughEvent, currentEvent } = store.checkpointLog.inspect();
+    return { state: throughEvent === currentEvent ? "current" : "behind", throughEvent, currentEvent };
+  } catch {
+    return { state: "unavailable" };
+  }
+}
+
 export function snapshot(store, selected, report) {
   const projects = store.all("SELECT id,revision FROM projects ORDER BY id");
   const project = selected || projects[0]?.id;
@@ -118,6 +129,7 @@ export function snapshot(store, selected, report) {
     return {
       projects,
       project: null,
+      checkpointLog: checkpointStatus(store),
       locked: store.locked(),
       events: [],
       report: null,
@@ -175,6 +187,7 @@ export function snapshot(store, selected, report) {
   return {
     projects,
     project,
+    checkpointLog: checkpointStatus(store),
     revision: p.revision,
     policy: p.policy,
     refs: store.refs(project),

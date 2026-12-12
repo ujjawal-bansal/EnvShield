@@ -6,12 +6,18 @@ const path = require("node:path");
 const { once } = require("node:events");
 const { chromium } = require("playwright-core");
 const { Store } = require("../src/store.mjs");
+const { initCheckpointLog } = require("../src/checkpoint-log.mjs");
 const { token } = require("../src/common.mjs");
 const { makeServer } = require("../src/server.mjs");
 
 test("live Chrome sign-in, desktop and mobile navigation, and sign-out", async (t) => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "es-browser-"));
-  const store = new Store(path.join(root, "state"));
+  const home = path.join(root, "state");
+  const checkpointLog = path.join(root, "audit.jsonl");
+  const initial = new Store(home);
+  initCheckpointLog(initial, checkpointLog);
+  initial.close();
+  const store = new Store(home, { checkpointLog });
   const ticket = token();
   const server = makeServer(store, { port: 0, ticket });
   let browser;
@@ -58,6 +64,11 @@ test("live Chrome sign-in, desktop and mobile navigation, and sign-out", async (
       await link.click();
       assert.equal(await link.getAttribute("aria-current"), "page");
       const heading = await page.locator("main h1").innerText();
+      if (heading === "Broker settings") {
+        const section = page.locator("section").filter({ hasText: "Automatic checkpoints" });
+        assert.match(await section.innerText(), /Current/);
+        assert.equal(await section.getByText("Event 2", { exact: true }).count(), 2);
+      }
       const overflow = await page.evaluate(
         () => document.documentElement.scrollWidth - window.innerWidth,
       );

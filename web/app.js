@@ -108,6 +108,19 @@
     `<div class="bar"><svg viewBox="0 0 100 1" preserveAspectRatio="none" aria-label="${esc(used)} of ${esc(total)}"><rect width="${Math.min(100, (100 * used) / Math.max(1, total))}" height="1" fill="var(--teal)"/></svg></div>`;
   const kv = (k, v) =>
     `<div class="pair"><span>${esc(k)}</span><b>${esc(v)}</b></div>`;
+  function checkpointPanel(log) {
+    const label = "Automatic checkpoints";
+    if (!log)
+      return panel(label, '<p class="hint">To record audit progress, initialize a separate checkpoint log and configure the trusted launcher.</p>', tag("Off", "neutral"));
+    if (log.state === "restart" || log.state === "unavailable")
+      return panel(label, '<p class="hint">Check the protected log and broker history before restarting. A change may already have committed.</p>', tag(log.state === "restart" ? "Restart required" : "Unavailable", "bad"));
+    const current = log.state === "current";
+    return panel(label,
+      kv("Last checkpoint", "Event " + log.throughEvent) +
+      kv("Latest audit event", "Event " + log.currentEvent) +
+      '<p class="hint">These counts cover all projects. Keep the log protected separately from the database.</p>',
+      tag(current ? "Current" : "Behind", current ? "" : "warn"));
+  }
   function toast(msg) {
     clearTimeout(timer);
     $("toast").textContent = msg;
@@ -510,7 +523,7 @@
                   )
                 : empty(previewNote)),
           ) +
-          `<div class="detail">${panel("Appearance", btn("theme", "Switch color theme"))}</div>`;
+          `<div class="sections">${checkpointPanel(s.checkpointLog)}${panel("Appearance", btn("theme", "Switch color theme"))}</div>`;
         break;
     }
     $("main").innerHTML = content;

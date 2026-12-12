@@ -123,11 +123,16 @@ test(
         }),
       );
     call("demo-setup");
+    const log = path.join(root, "audit.jsonl");
+    call("init-checkpoint-log", log);
+    env.ENVSHIELD_CHECKPOINT_LOG = log;
     const versions = ["2024-11-05", "2025-03-26", "2025-06-18", "2025-11-25"];
     const grant = call("grant", "--cap", String(versions.length + 1));
     const args = [cli, "dashboard", "--port", "0"];
     await withDashboard(process.execPath, args, env, root, (state, port) => {
       assert.equal(state.project, "demo");
+      assert.deepEqual(state.checkpointLog, { state: "current", throughEvent: 3, currentEvent: 3 });
+      assert(!JSON.stringify(state).includes(log));
       assert.equal(
         call(
           "request",
@@ -152,6 +157,8 @@ test(
         port,
       );
       assert.equal(status.remaining.session, 0);
+      const atLimit = call("doctor").checkpointLog;
+      assert(atLimit.throughEvent > 3 && atLimit.currentEvent === atLimit.throughEvent);
       call("revoke", grant.session);
       assert.throws(
         () =>
