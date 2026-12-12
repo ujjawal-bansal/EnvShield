@@ -12,6 +12,7 @@
   },
   "scripts": {
     "demo": "node bin/envshield.mjs demo",
+    "build:keychain": "node scripts/build-keychain.mjs",
     "demo:apple": "node scripts/apple-demo.mjs",
     "test:swift": "node scripts/apple-demo.mjs --test-bridge",
     "dashboard": "node bin/envshield.mjs dashboard",
