@@ -74,3 +74,25 @@ test("a private folder under the broker account cannot count as separate custody
   assert.throws(() => new Store(home, { checkpointLog, retainedDir: alias }), /canonical_retention/);
   assert.deepEqual(fs.readFileSync(checkpointLog), before);
 });
+
+test("the custodian pipe emits only the signed checkpoint from an existing store", (t) => {
+  const { store, home, file, base } = setup(t);
+  const log = path.join(base, "local.jsonl");
+  const cli = fileURLToPath(new URL("../bin/envshield.mjs", import.meta.url));
+  const run = (...args) => spawnSync(process.execPath, [cli, "export-checkpoint", ...args],
+    { env: { ENVSHIELD_HOME: home }, timeout: 5000 });
+  store.demoProject();
+  const grant = store.grant("demo", "developer-agent");
+  initCheckpointLog(store, log);
+  writeCheckpoint(store, file);
+  const result = run("--checkpoint-log", log);
+  assert.equal(result.status, 0);
+  assert.deepEqual(result.stdout, fs.readFileSync(file));
+  assert(!result.stdout.includes(grant.bearer));
+  assert(!result.stdout.includes(store.master));
+  assert.equal(decodeCheckpoint(result.stdout).event, 3);
+  for (const failed of [run(), run("--checkpoint-log", log, "--out", file)]) {
+    assert.equal(failed.status, 1);
+    assert.equal(failed.stdout.length, 0);
+  }
+});

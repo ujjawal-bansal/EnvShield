@@ -36,7 +36,7 @@ import { demo } from "../src/demo.mjs";
 import { seedOrders } from "../src/gateway.mjs";
 
 import { initCheckpointLog } from "../src/checkpoint-log.mjs";
-import { writeCheckpoint, checkCheckpoint } from "../src/checkpoint.mjs";
+import { writeCheckpoint, checkCheckpoint, signedCheckpoint } from "../src/checkpoint.mjs";
 import { upgradeCopy } from "../src/upgrade.mjs";
 import { backupState, restoreState } from "../src/state-backup.mjs";
 
@@ -59,6 +59,7 @@ Projects & vault
   disable | enable NAME        Switch reference use
   delete NAME --confirm        Delete a stored reference
   checkpoint FILE              Write a signed audit checkpoint to separate storage
+  export-checkpoint            Pipe one signed record to a trusted custodian
   check-checkpoint FILE        Validate the recorded audit prefix
   init-checkpoint-log FILE     Start a new automatic checkpoint log for an existing store
   backup FILE                  New, encrypted project backup
@@ -186,6 +187,11 @@ async function main() {
   ensure(checkpoint !== "", "checkpoint_path_required");
   ensure(checkpointLog !== "", "checkpoint_log_path_required");
   ensure(!(checkpoint && checkpointLog), "conflicting_checkpoint_sources");
+  if (cmd === "export-checkpoint") {
+    ensure(checkpointLog && pos.length === 1 && !process.stdout.isTTY &&
+      Object.keys(o).every((k) => ["home", "key-file", "keychain", "checkpoint-log", "retained-dir"].includes(k)),
+      "expected_checkpoint_log_and_pipe");
+  }
   if (cmd === "init-checkpoint-log") {
     ensure(arg && pos.length === 2 && !o.out && !o.apply && !o["dry-run"] &&
       !checkpointLog, "expected_new_checkpoint_log_path");
@@ -428,6 +434,9 @@ async function main() {
       case "checkpoint":
         result = writeCheckpoint(st, arg);
         break;
+      case "export-checkpoint":
+        process.stdout.write(JSON.stringify(signedCheckpoint(st)) + "\n");
+        return;
       case "check-checkpoint":
         result = checkCheckpoint(st, arg);
         break;

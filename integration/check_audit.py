@@ -53,6 +53,7 @@ class AuditFormat(unittest.TestCase):
             run("revoke", grant["session"])
             run("lockdown")
             run("checkpoint", point)
+            self.assertTrue(run("export-checkpoint") == json.loads(point.read_bytes()))
 
             master = (root / "state.keys" / "master.key").read_bytes()
             self.assertEqual(len(master), 32)

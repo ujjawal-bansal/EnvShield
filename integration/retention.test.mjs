@@ -29,17 +29,13 @@ test("separate custody detects rollback of both broker files and survives recove
   const keep = (input, failure) =>
     run(custodian, ["bin/retain-checkpoint.mjs", dir], { input, failure });
   const script = (uid, code) => run(uid, ["-e", 'const fs=require("node:fs"),assert=require("node:assert/strict");' + code]);
-  const checkpoint = (name) => {
-    cli(["checkpoint", base + "/" + name]);
-    return script(broker, 'process.stdout.write(fs.readFileSync("' + base + "/" + name + '"))');
-  };
   const inspect = () => JSON.parse(cli(["doctor"])).checkpointLog;
 
   cli(["demo-setup"]);
   const log = base + "/local.jsonl";
   cli(["init-checkpoint-log", log]);
   env.ENVSHIELD_CHECKPOINT_LOG = log;
-  const first = checkpoint("first");
+  const first = cli(["export-checkpoint"]);
   env.ENVSHIELD_RETAINED_DIR = dir;
   cli(["doctor"], /empty_retention_directory/);
   assert.deepEqual(JSON.parse(keep(first)), { event: 2, added: true });
@@ -65,7 +61,7 @@ test("separate custody detects rollback of both broker files and survives recove
   cli(["backup-state", archive]);
   cli(["lockdown"]);
   assert.deepEqual(inspect(), { throughEvent: 3, currentEvent: 3, retainedThroughEvent: 2 });
-  const second = checkpoint("second");
+  const second = cli(["export-checkpoint"]);
   assert.deepEqual(JSON.parse(keep(second)), { event: 3, added: true });
   keep(first, /retained_checkpoint_regressed/);
   keep(second.replace(/"tag":"./, (s) => s.slice(0, -1) + (s.endsWith("0") ? "1" : "0")), /retained_event_conflict/);

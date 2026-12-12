@@ -20,7 +20,13 @@ export function writeCheckpoint(store, file) {
       .startsWith(".." + path.sep),
     "checkpoint_inside_store",
   );
+  const c = signedCheckpoint(store);
+  newFile(resolved, JSON.stringify(c) + "\n");
+  return { event: c.event, file: resolved };
+}
+export function signedCheckpoint(store) {
   const c = tx(store.db, () => {
+    store.checkpointLog?.sync(false);
     ensure(store.verifyAudit(), "audit_integrity_failed");
     const { uuid } = store.one("SELECT uuid FROM integrity WHERE id=1");
     const row = store.one(
@@ -33,8 +39,7 @@ export function writeCheckpoint(store, file) {
       signature: row?.signature ?? "",
     };
   });
-  newFile(resolved, JSON.stringify({ ...c, tag: sign(store, c) }) + "\n");
-  return { event: c.event, file: resolved };
+  return { ...c, tag: sign(store, c) };
 }
 export function checkCheckpoint(store, file) {
   return verifyCheckpoint(store, JSON.parse(privateRead(file, 2048)));
