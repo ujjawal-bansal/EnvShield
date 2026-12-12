@@ -15,6 +15,21 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  retention:
+    name: Checkpoint custody across two Linux accounts
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Rehearse simultaneous database and log rollback in a disposable container
+        run: |
+          docker build -f integration/retention.Containerfile -t envshield-retention:local .
+          docker run --rm --network none --read-only --cap-drop ALL \
+            --cap-add SETUID --cap-add SETGID --cap-add CHOWN \
+            --tmpfs /drill:rw,noexec,nosuid,nodev,mode=0755,size=32m envshield-retention:local
+
   github-quota:
     name: Live GitHub quota
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
