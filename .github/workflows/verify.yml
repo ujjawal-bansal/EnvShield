@@ -59,6 +59,9 @@ jobs:
         run: npm test
       - name: Test the dashboard, CLI and MCP over loopback
         run: npm run test:host
+      - name: Test the Swift MCP bridge with fixed inputs
+        if: runner.os == 'macOS'
+        run: npm run test:swift
       - name: Check desktop and mobile layouts in Chrome
         if: matrix.os == 'ubuntu-24.04' && matrix.node == '26.x'
         run: |

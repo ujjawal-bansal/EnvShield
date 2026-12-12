@@ -23,7 +23,20 @@ Replace /private/agent with an existing private directory you own. The guest fil
 
 The bridge implements newline-delimited JSON-RPC over stdio. It supports tools/list, tools/call, ping, the initialized notification, and version negotiation across the 2024-11-05, 2025-03-26, 2025-06-18 and 2025-11-25 revisions. Standard output carries protocol messages only. The native host test starts the CLI bridge for each revision, lists the available tools and requests one synthetic order from a running broker. A final quota check accounts for all four calls and a payment lookup through the CLI.
 
-Installed Claude Code 2.1.326 reported Connected in a disposable config. Native 2026-era discovery, live model-driven tool use and other installed clients were outside this run. Use a client supporting initialization-era stdio or its compatibility fallback.
+Each discovery request reads the active grant. For example, an orders-only grant exposes `list_orders` and the four session helpers. A client that calls a hidden operation directly still receives a broker denial. Reconnect with a fresh session file after revocation or expiry.
+
+Claude Code 2.1.326 reported Connected in a disposable config. The [interactive validation](VALIDATION.md) used JSON-RPC over the CLI's stdio connection. Native editor tool selection remains unverified.
+
+### Apple Foundation Models on Mac
+
+The optional [Swift example](../examples/AppleDemo.swift) uses the Mac's on-device model with two synthetic tools. It requires Apple silicon, macOS 26 or later, a Swift toolchain with the Foundation Models SDK and access to the local model service. It uses no provider API key. Run these commands separately from the repository root.
+
+| Command | What it checks |
+|---|---|
+| `npm run test:swift` | Compiles the client and calls the two tool bindings concurrently with fixed inputs. This works without model generation. |
+| `npm run demo:apple` | Asks the model to check payment 1 and list the first two orders. A missing model, failed generation or unexpected tool calls fail the run. |
+
+The Node runner starts a temporary loopback broker with a two-request grant that expires in two minutes. It starts Swift with an empty environment and keeps the grant in Node. Swift sends MCP messages over pipes. The runner checks actual arguments, projected responses, the exhausted quota, revocation and the audit chain. It prints the verified records and removes the disposable store. This same-account sample is for synthetic data. A native client still has the filesystem rights of its OS account.
 
 ### Codex
 
