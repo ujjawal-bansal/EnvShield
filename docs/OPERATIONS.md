@@ -46,7 +46,47 @@ ENVSHIELD_CHECKPOINT=/private/checkpoints/release-1.json ENVSHIELD_HOME=/path/to
 
 Create the checkpoint's parent directory first. Publish each revision under a new filename and retain the latest trusted copy outside the database tree. Set ENVSHIELD_CHECKPOINT in the trusted launcher. A missing, altered, foreign or unreached checkpoint blocks opening the broker through that launcher. This protects the recorded prefix. Rollback of changes after the most recent checkpoint remains possible. The operator must protect the checkpoint and its configuration from the same party able to restore the database.
 
-The existing backup and restore commands handle encrypted credential records. Use a consistent full database backup or a stopped filesystem copy for recovery of grants, quotas, policy history and audit events. Preserve the matching key through a different custody channel. Never copy just a live state.db while it is using WAL. On suspected compromise, stop admissions, revoke upstream credentials at their issuers and review independently retained evidence before resuming.
+## Recover all broker projects
+
+Use `backup-state` for an encrypted snapshot of the open broker database. Use `backup` for a single project's credential records. Each format has its own restore command.
+
+| In the broker snapshot | Handled separately |
+|---|---|
+| All projects, encrypted credentials, enabled flags, approved policies, revision history, usage records, session records and signed audit events | Master key, private grants, browser tickets, verification reports, local project files and separate orders databases |
+
+The examples assume the default Mac launcher home. Set `source_home` to the actual store before taking a snapshot. Create separate protected directories for backups and independently retained checkpoints. Use a new filename for every run. Keep the recovery key under separate control.
+
+```sh
+source_home="$HOME/.envshield-v2"
+archive="$HOME/envshield-backups/broker-001.vault"
+anchor="$HOME/envshield-checkpoints/broker-001.json"
+mkdir -p -m 700 "$HOME/envshield-backups" "$HOME/envshield-checkpoints"
+./bin/envshield.mjs checkpoint "$anchor" --home "$source_home"
+./bin/envshield.mjs backup-state "$archive" --home "$source_home" --checkpoint "$anchor"
+```
+
+The SQLite backup includes committed changes in the write-ahead log. A continuously busy writer can delay the copy. For a final cutover, pause writes and coordinate separate application database backups. The snapshot is limited to 64 MiB before encryption because this implementation processes the whole image in memory. Use a private POSIX filesystem supporting hard links. The command refuses to replace an existing file or publish inside the database or key directory.
+
+### Rehearse and restore
+
+Use the matching original key or a separately protected recovery copy. The key must be an owner-only 32-byte file in an owner-only directory. The example below assumes the original key is still accessible. A verification run uses temporary storage and leaves the destination untouched.
+
+```sh
+key="$source_home.keys/master.key"
+target="$HOME/envshield-restored-001"
+./bin/envshield.mjs restore-state "$archive" --recovery-key "$key" --checkpoint "$anchor" --dry-run
+```
+
+Review the project and reference counts and `throughEvent`. The checkpoint must belong to the same store and match an event in the snapshot. Always use the latest independently protected checkpoint appropriate to this recovery. Omitting the checkpoint permits an older authentic archive to pass verification.
+
+```sh
+./bin/envshield.mjs restore-state "$archive" --recovery-key "$key" --checkpoint "$anchor" --home "$target" --apply
+./bin/envshield.mjs doctor --home "$target" --key-file "$key" --checkpoint "$anchor"
+```
+
+The applied restore requires an explicit, unused destination. It records a `store.restored` event, removes registrations for old workspace paths, revokes every inherited session and locks all projects. The original broker is unaffected. Keep using `--key-file` or `ENVSHIELD_KEY_FILE` on every subsequent start. Recovery leaves the key in its original location.
+
+Before resuming, stop the old writer and check the recovered policies, quotas, upstream rotations and revocations since the snapshot. Re-register trusted workspaces on the new host. Recover application databases separately. For the bundled synthetic demo only, `demo-setup` recreates its sample orders. After review, run `./bin/envshield.mjs resume --home "$target" --key-file "$key"` and issue fresh grants. Old session files remain unusable. Keep only one authoritative writer.
 
 ## Deployment checks
 

@@ -1,8 +1,8 @@
 # EnvShield security verification
 
-2026-12-12T15:32:13.093Z · darwin arm64 · Node v26.13.1
+2026-12-12T18:00:56.145Z · darwin arm64 · Node v26.13.1
 
-25 control checks passed against disposable synthetic credentials. The observations below come from executed assertions.
+26 control checks passed against disposable synthetic credentials. The observations below come from executed assertions.
 
 | Threat or condition | Control | Procedure | Expected | Observed | Result | Scope |
 |---|---|---|---|---|---|---|
@@ -27,6 +27,7 @@
 | MCP interoperability | JSON-RPC stdio handshake | List tools for a payment-only grant. Request a payment and try an excluded order lookup. | Four session helpers and one payment tool. Payment succeeds, order lookup is denied and only one request is charged. | Four session helpers and one payment tool. Payment succeeds, order lookup is denied and only one request is charged. | PASS | Protocol exercised directly. Third-party desktop clients were not launched. |
 | Project migration | Preview, collision checks and private approval | Protect a throwaway dotenv project twice and inspect the generated files. | Source preserved, references generated, zero active grants. | Source preserved, references generated, zero active grants. | PASS | Local synthetic fixture only. |
 | Backup and recovery | Authenticated encrypted backup | Verify a backup, restore with its recovery key into another store, compare credential buffers. | Recovery succeeds and conflicting restore is rejected. | Recovery succeeds and conflicting restore is rejected. | PASS | Local synthetic fixture only. |
+| Broker recovery | Encrypted snapshot and mandatory lockdown | Back up an open store and restore against a signed checkpoint. Compare usage, policy and audit history, then resume the copy. | The copy starts locked. Prior grants stay revoked after resume. The source stays active. | The copy starts locked. Prior grants stay revoked after resume. The source stays active. | PASS | The snapshot covers the broker database. External services and separate orders databases require their own recovery plan. |
 | Audit privacy and integrity | Allowlisted event fields and HMAC chain | Search audit export for the fixture key and bearer. Edit one disposable record. | No credential or bearer, integrity change detected. | No credential or bearer, integrity change detected. | PASS | A complete rollback needs a separately retained audit checkpoint. |
 | Separated key custody | Database-only copy | Create a fresh store, copy its database directory, then open the copy. | The copied database opens only when its matching key is supplied. | The copied database opens only when its matching key is supplied. | PASS | Local synthetic fixture only. |
 | Unexpected key | Authenticated store identity | Reopen an initialized empty store with a different synthetic master key. | Startup rejects the wrong key. | Startup rejects the wrong key. | PASS | Local synthetic fixture only. |

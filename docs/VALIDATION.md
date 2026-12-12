@@ -19,10 +19,11 @@ These checks used synthetic data on macOS arm64 with Node 26.13.1. The live dash
 | Procedure | Observed outcome |
 |---|---|
 | npm run demo | Import-free guest returned the status of payment 1 and two order rows. An out-of-scope GitHub identity request was refused before network access. The task session was revoked. |
-| npm test | All 26 tests passed. Coverage includes GitHub response filtering, separate identity and quota grants, narrowed MCP tool discovery and revocation during a connection. |
+| npm test | All 31 tests passed. Coverage includes GitHub response filtering, separate identity and quota grants, narrowed MCP tool discovery and revocation during a connection. |
+| backup-state and restore-state | Two projects were copied from a live database with committed WAL changes. The restored broker preserved the policy revisions, daily usage and signed history, cleared old workspace registrations, and started locked. Old sessions stayed revoked after resume. Wrong keys, modified or truncated archives, a newer checkpoint and existing targets were rejected. |
 | npm run test:host | Both tests passed. The Mac launcher handled first use and restart. CLI and MCP requests shared one quota across four MCP protocol versions. |
 | Dashboard sign-in | The local state endpoint returned HTTP 403 without a ticket and HTTP 200 with the current ticket. The initial demo reported two allowed requests, one denial and no active grants. |
-| npm run verify | All 25 checks passed. See the [verification report](../reports/SECURITY-VERIFICATION.md) and [machine-readable results](../reports/verification.json). |
+| npm run verify | All 26 checks passed. See the [verification report](../reports/SECURITY-VERIFICATION.md) and [machine-readable results](../reports/verification.json). |
 | node scripts/record-demo.mjs | Created a self-contained HTML console from a synthetic broker trace. The trace records 31 admitted requests along with policy and budget denials. |
 
 ## Interactive and Swift MCP checks

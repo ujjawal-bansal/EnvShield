@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added encrypted broker snapshots with `backup-state` and a verification-first `restore-state` command. Recovered brokers retain usage and policy history and start locked with all inherited sessions revoked.
+- Added a recovery check in the verification lab and a restore event in every project's timeline.
 - Scoped MCP tool discovery to the current grant. Revoked and expired sessions can no longer list tools.
 - Added a Swift MCP example with separate commands for fixed-input checks and optional Apple on-device tool selection.
 - Updated the verification report to check payment-only discovery, blocked order access and quota accounting.

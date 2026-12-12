@@ -146,7 +146,9 @@ To install the optional pre-commit filename guard in a regular Git worktree, run
 
 Use a fresh output name on a second grant. Keep real session files outside shared workspaces. The example places the session in the private default broker directory for the trusted local workload launcher.
 
-**Back up and recover.** The encrypted backup covers secret records and enabled flags. Preserve a separate protected copy of the original master key. Recreate policy, grants and audit history separately according to your recovery requirements.
+**Choose a recovery scope.** Use `backup-state` for all broker projects, policies, usage and audit history. A restored copy starts in lockdown with inherited sessions revoked. The [recovery guide](docs/OPERATIONS.md#recover-all-broker-projects) covers checkpoints, key custody and cutover.
+
+Use the existing `backup` command below to transfer one project's secret records and enabled flags. Preserve a separate protected copy of the original master key.
 
 ```sh
 ./bin/envshield.mjs backup ./demo.vault --project demo
@@ -164,7 +166,8 @@ Choose a fresh private recovery directory outside any agent-accessible checkout 
 |---|---|
 | init, scan, protect, hook, demo-setup | Project registration, discovery, migration, Git guard, synthetic service setup |
 | list, add, rotate, disable, enable, delete | Credential lifecycle. Add and rotate take a private input file, delete requires --confirm |
-| backup, restore | Create new encrypted backup, verify recovery, explicitly restore |
+| backup, restore | Export and import encrypted credentials for one project |
+| backup-state, restore-state | Back up the broker database and verify or restore a locked copy in a fresh directory |
 | policy, compile, validate, simulate, approve | Export trusted policy, suggest, validate, compare trace and install approved revision |
 | grant, revoke, lockdown, resume | Create scoped tasks, terminate sessions and control global admission |
 | request, mcp, run, container | Loopback calls, stdio MCP, isolated numeric guest and optional offline native image |

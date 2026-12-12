@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-12T15:32:13.093Z",
+  "generatedAt": "2026-12-12T18:00:56.145Z",
   "node": "v26.13.1",
   "platform": "darwin arm64",
   "checks": [
@@ -233,6 +233,17 @@
       "status": "PASS",
       "severity": "high",
       "limitation": "Local synthetic fixture only.",
+      "remediation": "Keep this regression check passing."
+    },
+    {
+      "category": "Broker recovery",
+      "control": "Encrypted snapshot and mandatory lockdown",
+      "procedure": "Back up an open store and restore against a signed checkpoint. Compare usage, policy and audit history, then resume the copy.",
+      "expected": "The copy starts locked. Prior grants stay revoked after resume. The source stays active.",
+      "actual": "The copy starts locked. Prior grants stay revoked after resume. The source stays active.",
+      "status": "PASS",
+      "severity": "high",
+      "limitation": "The snapshot covers the broker database. External services and separate orders databases require their own recovery plan.",
       "remediation": "Keep this regression check passing."
     },
     {
