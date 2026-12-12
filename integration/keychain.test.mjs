@@ -55,6 +55,14 @@ test("native macOS Keychain enrollment, restart and disaster recovery", (t) => {
   const restore = ["--recovery-keychain", name, "--apply"];
   assert(run("restore-state", image, "--home", copy, ...restore).locked);
   assert(run("doctor", "--home", copy, "--keychain", name).auditIntegrity);
-  assert(run("restore", vault, "--home", path.join(root, "import"), ...restore).restored);
+  const target = path.join(root, "import");
+  assert(!run("restore", vault, "--home", target, "--recovery-keychain", name).restored);
+  assert.throws(
+    () => run("restore", vault, "--home", target, "--recovery-keychain", name + "-missing", "--apply"),
+    (e) => e.stderr.includes("keychain_item_missing"),
+  );
+  assert(!fs.existsSync(target));
+  assert(!fs.existsSync(target + ".keys"));
+  assert(run("restore", vault, "--home", target, ...restore).restored);
   assert(!fs.existsSync(copy + ".keys"));
 });

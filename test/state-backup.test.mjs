@@ -186,3 +186,37 @@ test("CLI verification needs no default home and applying requires an explicit f
   const doctor = run("doctor", "--home", destination, "--key-file", key);
   assert(doctor.locked && doctor.auditIntegrity);
 });
+
+test("project previews and failed archive authentication leave the destination untouched", (t) => {
+  const { root, store, file, key, destination } = fixture(t);
+  const cli = fileURLToPath(new URL("../bin/envshield.mjs", import.meta.url));
+  store.backup("demo", file);
+  const run = (...args) => JSON.parse(execFileSync(process.execPath, [cli, "restore", file, ...args], {
+    env: { HOME: root },
+    stdio: ["ignore", "pipe", "pipe"],
+    timeout: 10000,
+    encoding: "utf8",
+  }));
+  const recovery = ["--recovery-key", key];
+  const target = ["--home", destination];
+  assert.deepEqual(run(...recovery), { project: "demo", count: 1, restored: false });
+  assert(!fs.existsSync(path.join(root, ".envshield")));
+  assert(!fs.existsSync(path.join(root, ".envshield.keys")));
+  assert(!run(...recovery, ...target, "--dry-run").restored);
+  const wrong = path.join(root, "wrong.key");
+  newFile(wrong, randomBytes(32));
+  assert.throws(
+    () => run("--recovery-key", wrong, ...target, "--apply"),
+    (error) => error.stderr.includes("vault_authentication_failed"),
+  );
+  assert(!fs.existsSync(destination));
+  assert(!fs.existsSync(destination + ".keys"));
+  assert(run(...recovery, ...target, "--apply").restored);
+  const recovered = new Store(destination);
+  try {
+    assert.equal(recovered.refs("demo").length, 1);
+    assert(recovered.verifyAudit());
+  } finally {
+    recovered.close();
+  }
+});

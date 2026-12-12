@@ -388,46 +388,58 @@ export class Store {
     return rows.length;
   }
   restore(file, recoveryFile, apply = false, recoveryKeychain) {
-    const master = recoveryMaster(recoveryFile, recoveryKeychain);
-    let key, plain, source;
-    try {
-      key = subkey(master, "backup");
-      plain = unseal(key, "EnvShield backup v1", privateRead(file));
-      source = subkey(master, "vault");
-      const { v, project, rows } = JSON.parse(plain.toString());
-      ensure(v === 1 && slug(project) && Array.isArray(rows), "invalid_backup");
-      tx(this.db, () => {
-        if (apply) this.create(project);
-        for (const r of rows) {
-          const b = unseal(
-            source,
-            ref(project, r.name),
-            Buffer.from(r.ciphertext, "base64"),
-          );
-          try {
-            if (apply) {
-              this.put(project, r.name, b, {
-                synthetic: r.name === "MOCK_API_KEY",
-              });
-              if (!r.enabled)
-                this.run(
-                  "UPDATE secrets SET enabled=0 WHERE project=? AND name=?",
-                  project,
-                  r.name,
-                );
-            }
-          } finally {
-            b.fill(0);
+    return restoreProject(file, {
+      recoveryFile, recoveryKeychain,
+      openDestination: apply ? () => this : undefined,
+    });
+  }
+}
+
+// The caller owns the destination. Authenticate the envelope before opening it.
+// A preview checks every encrypted record without touching a broker database.
+export function restoreProject(file, { recoveryFile, recoveryKeychain, openDestination }) {
+  const master = recoveryMaster(recoveryFile, recoveryKeychain);
+  let key, plain, source;
+  try {
+    key = subkey(master, "backup");
+    plain = unseal(key, "EnvShield backup v1", privateRead(file));
+    source = subkey(master, "vault");
+    const { v, project, rows } = JSON.parse(plain.toString());
+    ensure(v === 1 && slug(project) && Array.isArray(rows), "invalid_backup");
+    const store = openDestination?.();
+    function processRows() {
+      if (store) store.create(project);
+      for (const r of rows) {
+        const b = unseal(
+          source,
+          ref(project, r.name),
+          Buffer.from(r.ciphertext, "base64"),
+        );
+        try {
+          if (store) {
+            store.put(project, r.name, b, {
+              synthetic: r.name === "MOCK_API_KEY",
+            });
+            if (!r.enabled)
+              store.run(
+                "UPDATE secrets SET enabled=0 WHERE project=? AND name=?",
+                project,
+                r.name,
+              );
           }
+        } finally {
+          b.fill(0);
         }
-        if (apply) this.event("backup.restored", { project });
-      });
-      return { project, count: rows.length, restored: apply };
-    } finally {
-      master.fill(0);
-      key?.fill(0);
-      source?.fill(0);
-      plain?.fill(0);
+      }
+      if (store) store.event("backup.restored", { project });
     }
+    if (store) tx(store.db, processRows);
+    else processRows();
+    return { project, count: rows.length, restored: !!store };
+  } finally {
+    master.fill(0);
+    key?.fill(0);
+    source?.fill(0);
+    plain?.fill(0);
   }
 }

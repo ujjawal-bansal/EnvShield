@@ -4,7 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
-import { Store } from "../src/store.mjs";
+import { Store, restoreProject } from "../src/store.mjs";
 import { enrollMaster } from "../src/custody.mjs";
 import {
   ensure,
@@ -182,6 +182,22 @@ async function main() {
     } catch (e) {
       store.close();
       throw e;
+    }
+  }
+  if (cmd === "restore") {
+    ensure(arg && pos.length === 2, "expected_project_backup_path");
+    const apply = o.apply && !o["dry-run"];
+    ensure(apply || o.checkpoint === undefined, "project_preview_has_no_checkpoint");
+    let destination;
+    try {
+      const result = restoreProject(arg, {
+        recoveryFile: o["recovery-key"],
+        recoveryKeychain,
+        openDestination: apply ? () => (destination = openStore()) : undefined,
+      });
+      return emit(result, o.out);
+    } finally {
+      destination?.close();
     }
   }
   if (cmd === "backup-state" || cmd === "restore-state") {
@@ -367,11 +383,6 @@ async function main() {
         break;
       case "backup":
         result = { count: st.backup(p, arg) };
-        break;
-      case "restore":
-        result = st.restore(
-          arg, o["recovery-key"], !!o.apply && !o["dry-run"], recoveryKeychain,
-        );
         break;
       case "audit":
         result = st
