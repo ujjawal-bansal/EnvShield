@@ -17,7 +17,8 @@ test("native macOS Keychain enrollment, restart and disaster recovery", (t) => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "es-native-"));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   const name = "ci-" + randomBytes(12).toString("hex");
-  const input = path.join(root, "offline.key");
+  const input = path.join(root, "recovery", "offline.key");
+  fs.mkdirSync(path.dirname(input), { mode: 0o700 });
   const home = path.join(root, "state");
   const image = path.join(root, "snapshot.vault");
   const vault = path.join(root, "project.vault");
