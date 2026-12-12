@@ -37,6 +37,7 @@ import { seedOrders } from "../src/gateway.mjs";
 
 import { writeCheckpoint, checkCheckpoint } from "../src/checkpoint.mjs";
 import { upgradeCopy } from "../src/upgrade.mjs";
+import { backupState, restoreState } from "../src/state-backup.mjs";
 
 const help = `EnvShield 0.2 • local credential broker
 Usage: envshield COMMAND [argument] [options]
@@ -59,6 +60,9 @@ Projects & vault
   check-checkpoint FILE        Validate the recorded audit prefix
   backup FILE                  New, encrypted project backup
   restore FILE --recovery-key FILE [--apply]   Verify first, restore into empty names
+  backup-state FILE            Seal all broker projects, policies, usage and audit records
+  restore-state FILE --recovery-key FILE [--checkpoint FILE]
+                               Verify only. Add --apply --home NEW_DIR for a locked copy
   demo-setup                   Install the synthetic service and orders fixture
 
 Authorization
@@ -155,6 +159,32 @@ async function main() {
     } catch (e) {
       store.close();
       throw e;
+    }
+  }
+  if (cmd === "backup-state" || cmd === "restore-state") {
+    ensure(
+      arg && o.out === undefined && o.project === undefined && pos.length === 2,
+      "expected_state_backup_path",
+    );
+    ensure(checkpoint !== "", "checkpoint_path_required");
+    if (cmd === "restore-state") {
+      ensure(!o.apply || (o.home && !o["dry-run"]), "restore_requires_fresh_home");
+      const result = restoreState(arg, o["recovery-key"], {
+        checkpoint,
+        destination: o.apply ? home : undefined,
+      });
+      return emit(result);
+    }
+    ensure(!o.apply && !o["dry-run"], "unexpected_backup_flags");
+    ensure(
+      fs.statSync(path.join(home, "state.db")).size > 0,
+      "existing_store_required",
+    );
+    const source = openStore();
+    try {
+      return emit(await backupState(source, arg, checkpoint));
+    } finally {
+      source.close();
     }
   }
   if (cmd === "upgrade-copy") {
