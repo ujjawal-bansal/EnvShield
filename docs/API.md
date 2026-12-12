@@ -26,6 +26,8 @@ The launcher writes a fresh private ticket for each server process. Select it in
 
 The two GitHub tools require separate policy grants. A quota lookup uses one EnvShield task request and zero simulated cost units. GitHub's quota snapshot describes the provider's core REST window. Other calls can change it before the next request.
 
+MCP `tools/list` checks the session with the broker on every discovery request. It returns the four session helpers above and the operation tools in that grant. Discovery consumes no task quota. A revoked or expired session, an unreachable broker or an invalid scope produces JSON-RPC error `-32001` without a tool list. An exhausted grant still shows its scope. The broker checks remaining capacity at call time, including for clients with cached tool definitions.
+
 Extra fields are rejected. Common outcomes include policy_denied, reference_unavailable, invalid_arguments, session_expired, session_revoked, rate_limit, session_quota, daily_quota, budget_exhausted, lockdown, canary_detected, redirect_blocked, upstream_schema and upstream_denied. Invalid bearers cannot enumerate projects.
 
 Example request and response:

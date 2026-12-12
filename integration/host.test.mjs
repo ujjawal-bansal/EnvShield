@@ -90,7 +90,14 @@ function checkMcpOrders(env, session, port, protocolVersion) {
     [1, 2, 3],
   );
   assert.equal(replies[0].result.protocolVersion, protocolVersion);
-  assert(replies[1].result.tools.some((tool) => tool.name === "list_orders"));
+  assert.deepEqual(replies[1].result.tools.map((tool) => tool.name), [
+    "session_status",
+    "list_references",
+    "check_reference",
+    "check_permission",
+    "payment_status",
+    "list_orders",
+  ]);
   assert.deepEqual(JSON.parse(replies[2].result.content[0].text), {
     orders: [{ id: 1, status: "paid" }],
   });

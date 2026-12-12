@@ -481,10 +481,12 @@ export async function verify() {
     await run(
       "MCP interoperability",
       "JSON-RPC stdio handshake",
-      "Initialize, list tools and call an operation over framed streams.",
-      "Eight tools and a projected payment status.",
+      "List tools for a payment-only grant. Request a payment and try an excluded order lookup.",
+      "Four session helpers and one payment tool. Payment succeeds, order lookup is denied and only one request is charged.",
       async () => {
-        const b = reset();
+        const b = reset((m) => {
+          m.agents[agent] = ["payments.status"];
+        });
         const msg = (id, method, params) =>
           JSON.stringify({ jsonrpc: "2.0", id, method, params });
         const input = [
@@ -494,6 +496,10 @@ export async function verify() {
           msg(3, "tools/call", {
             name: "payment_status",
             arguments: { id: 1 },
+          }),
+          msg(4, "tools/call", {
+            name: "list_orders",
+            arguments: { limit: 1 },
           }),
         ].join("\n");
         let out = "";
@@ -511,8 +517,17 @@ export async function verify() {
           .trim()
           .split("\n")
           .map((s) => JSON.parse(s));
-        assert.deepEqual(rows[1].result.tools, toolsList);
+        assert.deepEqual(rows[1].result.tools.map((tool) => tool.name), [
+          "session_status",
+          "list_references",
+          "check_reference",
+          "check_permission",
+          "payment_status",
+        ]);
         assert.equal(JSON.parse(rows[2].result.content[0].text).status, "paid");
+        assert.equal(rows[3].result.isError, true);
+        assert.equal(rows[3].result.content[0].text, "policy_denied");
+        assert.equal(st.usage(st.session(b)).session, 1);
       },
       "Protocol exercised directly. Third-party desktop clients were not launched.",
     );
