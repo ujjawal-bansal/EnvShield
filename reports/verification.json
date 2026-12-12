@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-12T18:26:38.573Z",
+  "generatedAt": "2026-12-12T20:52:43.365Z",
   "node": "v26.13.1",
   "platform": "darwin arm64",
   "checks": [
@@ -211,6 +211,17 @@
       "status": "PASS",
       "severity": "high",
       "limitation": "Protocol exercised directly. Third-party desktop clients were not launched.",
+      "remediation": "Keep this regression check passing."
+    },
+    {
+      "category": "MCP structured results",
+      "control": "Per-request discovery and closed output schemas",
+      "procedure": "Discover tools without initialization. Compare a permission result in text and structured form. Repeat with an unexpected response field.",
+      "expected": "The two result formats agree. An extra field prevents either format from returning the unexpected data.",
+      "actual": "The two result formats agree. An extra field prevents either format from returning the unexpected data.",
+      "status": "PASS",
+      "severity": "high",
+      "limitation": "Uses a synthetic broker and a deliberately altered test response. SDK clients run in separate integration tests.",
       "remediation": "Keep this regression check passing."
     },
     {

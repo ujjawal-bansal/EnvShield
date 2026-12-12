@@ -535,6 +535,56 @@ export async function verify() {
       "Protocol exercised directly. Third-party desktop clients were not launched.",
     );
     await run(
+      "MCP structured results",
+      "Per-request discovery and closed output schemas",
+      "Discover tools without initialization. Compare a permission result in text and structured form. Repeat with an unexpected response field.",
+      "The two result formats agree. An extra field prevents either format from returning the unexpected data.",
+      async () => {
+        const bearer = reset();
+        const meta = {
+          "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+          "io.modelcontextprotocol/clientCapabilities": {},
+        };
+        const message = (id, method, params = {}) =>
+          JSON.stringify({ jsonrpc: "2.0", id, method, params: { _meta: meta, ...params } });
+        const query = { name: "check_permission", arguments: { operation: "orders.list" } };
+        const requests = [
+          message(1, "server/discover"),
+          message(2, "tools/list"),
+          message(3, "tools/call", query),
+          message(4, "tools/call", query),
+        ];
+        const replies = [];
+        let queries = 0;
+        await serveMCP(
+          Readable.from([requests.join("\n")]),
+          new Writable({
+            write(chunk, encoding, done) {
+              replies.push(JSON.parse(chunk));
+              done();
+            },
+          }),
+          async (request) => {
+            const result = await dispatch(st, bearer, request);
+            if (request.tool === query.name && ++queries === 2)
+              return { ...result, unexpected: "private-fixture" };
+            return result;
+          },
+        );
+        const [discovery, catalog, good, rejected] = replies.map((r) => r.result);
+        assert(discovery.supportedVersions.includes("2026-07-28"));
+        assert.equal(catalog.ttlMs, 0);
+        assert(catalog.tools.every((tool) => tool.outputSchema.additionalProperties === false));
+        assert.deepEqual(good.structuredContent, { allowed: true });
+        assert.deepEqual(JSON.parse(good.content[0].text), good.structuredContent);
+        assert(rejected.isError && !rejected.structuredContent);
+        assert.equal(rejected.content[0].text, "invalid_tool_result");
+        assert(!JSON.stringify(replies).includes("private-fixture"));
+        assert.equal(st.usage(st.session(bearer)).session, 0);
+      },
+      "Uses a synthetic broker and a deliberately altered test response. SDK clients run in separate integration tests.",
+    );
+    await run(
       "Project migration",
       "Preview, collision checks and private approval",
       "Protect a throwaway dotenv project twice and inspect the generated files.",

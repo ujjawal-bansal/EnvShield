@@ -1,8 +1,8 @@
 # EnvShield security verification
 
-2026-12-12T18:26:38.573Z · darwin arm64 · Node v26.13.1
+2026-12-12T20:52:43.365Z · darwin arm64 · Node v26.13.1
 
-27 control checks passed against disposable synthetic credentials. The observations below come from executed assertions.
+28 control checks passed against disposable synthetic credentials. The observations below come from executed assertions.
 
 | Threat or condition | Control | Procedure | Expected | Observed | Result | Scope |
 |---|---|---|---|---|---|---|
@@ -25,6 +25,7 @@
 | Guest isolation | Private worker and import-free WebAssembly ABI | Run the bundled two-step workload and check its imports. | Both operations complete with zero host imports. | Both operations complete with zero host imports. | PASS | Applies to the numeric WebAssembly guest. Native editors and containers need separate verification. |
 | File, environment and network capabilities | Guest import gate | Validate inert modules declaring one host capability. No host function executes. | All three capability declarations fail admission. | All three capability declarations fail admission. | PASS | Validates capability denial at admission. No host-level exploit or malware is executed. |
 | MCP interoperability | JSON-RPC stdio handshake | List tools for a payment-only grant. Request a payment and try an excluded order lookup. | Four session helpers and one payment tool. Payment succeeds, order lookup is denied and only one request is charged. | Four session helpers and one payment tool. Payment succeeds, order lookup is denied and only one request is charged. | PASS | Protocol exercised directly. Third-party desktop clients were not launched. |
+| MCP structured results | Per-request discovery and closed output schemas | Discover tools without initialization. Compare a permission result in text and structured form. Repeat with an unexpected response field. | The two result formats agree. An extra field prevents either format from returning the unexpected data. | The two result formats agree. An extra field prevents either format from returning the unexpected data. | PASS | Uses a synthetic broker and a deliberately altered test response. SDK clients run in separate integration tests. |
 | Project migration | Preview, collision checks and private approval | Protect a throwaway dotenv project twice and inspect the generated files. | Source preserved, references generated, zero active grants. | Source preserved, references generated, zero active grants. | PASS | Local synthetic fixture only. |
 | Backup and recovery | Authenticated encrypted backup | Verify a backup, restore with its recovery key into another store, compare credential buffers. | Recovery succeeds and conflicting restore is rejected. | Recovery succeeds and conflicting restore is rejected. | PASS | Local synthetic fixture only. |
 | Broker recovery | Encrypted snapshot and mandatory lockdown | Back up an open store and restore against a signed checkpoint. Compare usage, policy and audit history, then resume the copy. | The copy starts locked. Prior grants stay revoked after resume. The source stays active. | The copy starts locked. Prior grants stay revoked after resume. The source stays active. | PASS | The snapshot covers the broker database. External services and separate orders databases require their own recovery plan. |
