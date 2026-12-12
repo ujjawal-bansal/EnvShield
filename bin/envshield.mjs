@@ -5,6 +5,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { Store } from "../src/store.mjs";
+import { enrollMaster } from "../src/custody.mjs";
 import {
   ensure,
   Fault,
@@ -51,6 +52,7 @@ Quick start
 Projects & vault
   upgrade-copy V1_STATE --home NEW_STATE   Create a verified, separate v2 store
   init                         Create an empty, default-deny project
+  keychain-enroll NAME --input FILE   Add a 32-byte master key to macOS Keychain once
   scan | protect DIRECTORY     Preview migration. Append --apply to commit a protect
   list                         Show reference metadata
   add | rotate NAME            Read secret from private --input FILE (no terminal echo)
@@ -87,6 +89,8 @@ Agent integrations
   run [GUEST.wasm] --session FILE              Trusted launch of an isolated guest
   container IMAGE --session FILE [--runtime podman|docker]   Trusted offline image launch
 
+Key source: --key-file FILE or --keychain NAME (macOS, optional native build)
+Recovery: use --recovery-keychain NAME instead of --recovery-key FILE on macOS.
 Common options: --home PRIVATE_DIR, --project NAME, --port 4317, --dry-run, --help
 Default project: demo. Default state: ~/.envshield. Default agent: developer-agent.
 --out FILE creates a new file. Existing output files are preserved.`;
@@ -108,6 +112,8 @@ for (const k of [
   "runtime",
   "recovery-key",
   "key-file",
+  "keychain",
+  "recovery-keychain",
   "checkpoint",
 ])
   opts[k] = { type: "string" };
@@ -149,10 +155,27 @@ async function main() {
       emit(await call({ tool: arg, args: JSON.parse(o.args ?? "{}") }), o.out);
     return;
   }
+  if (cmd === "keychain-enroll") {
+    ensure(
+      pos.length === 2 && o.input && Object.keys(o).length === 1,
+      "expected_keychain_alias_and_input",
+    );
+    return emit(enrollMaster(arg, o.input));
+  }
   const keyFile = o["key-file"] ?? process.env.ENVSHIELD_KEY_FILE;
+  const keychain = o.keychain ?? process.env.ENVSHIELD_KEYCHAIN;
+  const recoveryKeychain = o["recovery-keychain"];
+  ensure(keyFile === undefined || keychain === undefined, "conflicting_key_providers");
+  if (cmd === "restore" || cmd === "restore-state") {
+    ensure(o["recovery-key"] || recoveryKeychain, "recovery_key_required");
+    ensure(
+      o["recovery-key"] === undefined || recoveryKeychain === undefined,
+      "conflicting_recovery_keys",
+    );
+  }
   const checkpoint = o.checkpoint ?? process.env.ENVSHIELD_CHECKPOINT;
   function openStore() {
-    const store = new Store(home, { keyFile });
+    const store = new Store(home, { keyFile, keychain });
     try {
       if (checkpoint) checkCheckpoint(store, checkpoint);
       return store;
@@ -170,6 +193,7 @@ async function main() {
     if (cmd === "restore-state") {
       ensure(!o.apply || (o.home && !o["dry-run"]), "restore_requires_fresh_home");
       const result = restoreState(arg, o["recovery-key"], {
+        recoveryKeychain,
         checkpoint,
         destination: o.apply ? home : undefined,
       });
@@ -188,7 +212,7 @@ async function main() {
     }
   }
   if (cmd === "upgrade-copy") {
-    ensure(arg && o.home && !keyFile, "upgrade_requires_source_and_new_home");
+    ensure(arg && o.home && !keyFile && keychain === undefined, "upgrade_requires_source_and_new_home");
     return emit(await upgradeCopy(arg, home));
   }
   if (["protect", "scan"].includes(cmd)) {
@@ -345,7 +369,9 @@ async function main() {
         result = { count: st.backup(p, arg) };
         break;
       case "restore":
-        result = st.restore(arg, o["recovery-key"], !!o.apply && !o["dry-run"]);
+        result = st.restore(
+          arg, o["recovery-key"], !!o.apply && !o["dry-run"], recoveryKeychain,
+        );
         break;
       case "audit":
         result = st
@@ -378,6 +404,7 @@ async function main() {
           architecture: process.arch,
           privateStore: true,
           schema: 2,
+          keyProvider: st.keyProvider,
           keyFile: st.keyFile,
           auditIntegrity: st.verifyAudit(),
           locked: st.locked(),

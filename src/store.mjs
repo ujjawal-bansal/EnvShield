@@ -20,11 +20,11 @@ import {
 import { seal, unseal, subkey } from "./crypto.mjs";
 import { manifest, validate, known, digest } from "./policy.mjs";
 
-import { loadKey } from "./custody.mjs";
+import { loadKey, recoveryMaster } from "./custody.mjs";
 import { openVerified, checkAudit, tailTag, policyTag } from "./integrity.mjs";
 
 export class Store {
-  constructor(home, { clock = Date.now, keyFile, allowLegacy = false } = {}) {
+  constructor(home, { clock = Date.now, keyFile, keychain, allowLegacy = false } = {}) {
     process.umask(0o077);
     ownDir(home);
     this.home = home;
@@ -34,11 +34,6 @@ export class Store {
       allowLegacy || !fs.existsSync(path.join(home, ".upgrading")),
       "upgrade_in_progress",
     );
-    const custody = loadKey(home, keyFile);
-    this.master = custody.bytes;
-    this.keyFile = custody.file;
-    this.key = subkey(this.master, "vault");
-    this.logKey = subkey(this.master, "audit");
     if (fs.existsSync(dbfile)) {
       const s = fs.lstatSync(dbfile);
       ensure(
@@ -49,11 +44,18 @@ export class Store {
         "private_file_required",
       );
     }
-    this.db = new DatabaseSync(dbfile, { allowExtension: false });
-    this.db.exec(
-      "PRAGMA busy_timeout=5000; PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL; PRAGMA trusted_schema=OFF;",
-    );
+    const custody = loadKey(home, keyFile, keychain);
+    this.master = custody.bytes;
+    this.keyFile = custody.file;
+    this.keychain = keychain;
+    this.keyProvider = keychain === undefined ? "file" : "macos-keychain";
     try {
+      this.key = subkey(this.master, "vault");
+      this.logKey = subkey(this.master, "audit");
+      this.db = new DatabaseSync(dbfile, { allowExtension: false });
+      this.db.exec(
+        "PRAGMA busy_timeout=5000; PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL; PRAGMA trusted_schema=OFF;",
+      );
       openVerified(this, allowLegacy);
     } catch (e) {
       this.close();
@@ -61,10 +63,13 @@ export class Store {
     }
   }
   close() {
-    this.db.close();
-    this.master.fill(0);
-    this.key.fill(0);
-    this.logKey.fill(0);
+    try {
+      this.db?.close();
+    } finally {
+      this.master.fill(0);
+      this.key?.fill(0);
+      this.logKey?.fill(0);
+    }
   }
   one(sql, ...args) {
     return this.db.prepare(sql).get(...args);
@@ -374,23 +379,21 @@ export class Store {
         ciphertext: Buffer.from(r.ciphertext).toString("base64"),
       })),
     });
-    newFile(
-      file,
-      seal(subkey(this.master, "backup"), "EnvShield backup v1", data),
-    );
+    const key = subkey(this.master, "backup");
+    try {
+      newFile(file, seal(key, "EnvShield backup v1", data));
+    } finally {
+      key.fill(0);
+    }
     return rows.length;
   }
-  restore(file, recoveryFile, apply = false) {
-    const master = privateRead(recoveryFile, 32);
-    ensure(master.length === 32, "invalid_master_key");
-    const plain = unseal(
-      subkey(master, "backup"),
-      "EnvShield backup v1",
-      privateRead(file),
-    );
-    const source = subkey(master, "vault");
-    master.fill(0);
+  restore(file, recoveryFile, apply = false, recoveryKeychain) {
+    const master = recoveryMaster(recoveryFile, recoveryKeychain);
+    let key, plain, source;
     try {
+      key = subkey(master, "backup");
+      plain = unseal(key, "EnvShield backup v1", privateRead(file));
+      source = subkey(master, "vault");
       const { v, project, rows } = JSON.parse(plain.toString());
       ensure(v === 1 && slug(project) && Array.isArray(rows), "invalid_backup");
       tx(this.db, () => {
@@ -421,8 +424,10 @@ export class Store {
       });
       return { project, count: rows.length, restored: apply };
     } finally {
-      source.fill(0);
-      plain.fill(0);
+      master.fill(0);
+      key?.fill(0);
+      source?.fill(0);
+      plain?.fill(0);
     }
   }
 }

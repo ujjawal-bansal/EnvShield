@@ -23,7 +23,7 @@ function withImageKey(master, action) {
   }
 }
 
-function inspectImage(home, keyFile, checkpoint, restoring) {
+function inspectImage(home, provider, checkpoint, restoring) {
   const file = path.join(home, "state.db");
   const db = new DatabaseSync(file, { readOnly: true, allowExtension: false });
   try {
@@ -42,7 +42,7 @@ function inspectImage(home, keyFile, checkpoint, restoring) {
 
   // Store startup authenticates the key binding, audit tail and current policies.
   // Authenticate disabled records too, before the copy can be published.
-  const store = new Store(home, { keyFile });
+  const store = new Store(home, provider);
   try {
     if (checkpoint) checkCheckpoint(store, checkpoint);
     let references = 0;
@@ -98,10 +98,12 @@ export async function backupState(store, file, checkpoint) {
     path.relative(fs.realpathSync(store.home), dest).startsWith(".." + path.sep),
     "backup_inside_store",
   );
-  ensure(
-    path.relative(path.dirname(store.keyFile), dest).startsWith(".." + path.sep),
-    "backup_in_key_directory",
-  );
+  if (store.keyFile) {
+    ensure(
+      path.relative(path.dirname(store.keyFile), dest).startsWith(".." + path.sep),
+      "backup_in_key_directory",
+    );
+  }
   const size =
     store.one("PRAGMA page_size").page_size *
     store.one("PRAGMA page_count").page_count;
@@ -112,7 +114,11 @@ export async function backupState(store, file, checkpoint) {
     await backup(store.db, image);
     fs.chmodSync(image, 0o600);
     ensure(fs.statSync(image).size <= maxImage, "state_too_large");
-    const summary = inspectImage(tmp, store.keyFile, checkpoint, false);
+    const provider = {
+      keyFile: store.keyFile ?? undefined,
+      keychain: store.keychain,
+    };
+    const summary = inspectImage(tmp, provider, checkpoint, false);
     const data = privateRead(image, maxImage);
     try {
       publishArchive(
@@ -131,16 +137,24 @@ export async function backupState(store, file, checkpoint) {
 export function restoreState(
   file,
   recoveryKey,
-  { checkpoint, destination } = {},
+  { checkpoint, destination, recoveryKeychain } = {},
 ) {
-  ensure(file && recoveryKey, "state_backup_and_recovery_key_required");
+  ensure(file && (recoveryKey || recoveryKeychain), "state_backup_and_recovery_key_required");
+  ensure(
+    recoveryKey === undefined || recoveryKeychain === undefined,
+    "conflicting_recovery_keys",
+  );
   const parent = destination
     ? fs.realpathSync(path.dirname(destination))
     : os.tmpdir();
   const tmp = fs.mkdtempSync(path.join(parent, ".envshield-recovery-"));
   try {
     const staged = path.join(tmp, "state.db");
-    const { bytes, file: keyFile } = loadKey(tmp, path.resolve(recoveryKey));
+    const provider = {
+      keyFile: recoveryKey === undefined ? undefined : path.resolve(recoveryKey),
+      keychain: recoveryKeychain,
+    };
+    const { bytes } = loadKey(tmp, provider.keyFile, provider.keychain);
     try {
       const encoded = privateRead(file, maxImage + overhead);
       const data = withImageKey(bytes, (key) => unseal(key, context, encoded));
@@ -154,7 +168,7 @@ export function restoreState(
     }
 
     // Verification rehearses the same transaction as an applied restore.
-    const summary = inspectImage(tmp, keyFile, checkpoint, true);
+    const summary = inspectImage(tmp, provider, checkpoint, true);
     if (!destination) return { ...summary, restored: false };
     const home = path.join(parent, path.basename(destination));
     fs.mkdirSync(home, { mode: 0o700 });
@@ -170,7 +184,8 @@ export function restoreState(
       home,
       restored: true,
       locked: true,
-      keyFileRequired: true,
+      keyFileRequired: recoveryKeychain === undefined,
+      keyProvider: recoveryKeychain === undefined ? "file" : "macos-keychain",
     };
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });

@@ -41,9 +41,9 @@ export function health(store, project, report) {
       10,
       "Private broker files",
       () =>
-        [store.keyFile, path.join(base, "state.db")].every(
-          (n) => (fs.statSync(n).mode & 0o077) === 0,
-        ),
+        (fs.statSync(path.join(base, "state.db")).mode & 0o077) === 0 &&
+        (store.keyProvider === "macos-keychain" ||
+          (fs.statSync(store.keyFile).mode & 0o077) === 0),
       "Restrict the key and database to the broker account.",
     ],
     [

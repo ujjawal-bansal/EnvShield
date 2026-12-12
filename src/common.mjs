@@ -87,11 +87,16 @@ export function readRegular(file, max = 512 * 1024) {
     fs.closeSync(fd);
   }
 }
-export function createKey(file) {
+export function ensureKeyFile(file) {
   if (!fs.existsSync(file)) {
     // Publish a fully written key atomically so simultaneous first starts agree.
     const pending = file + "." + token() + ".tmp";
-    newFile(pending, randomBytes(32));
+    const bytes = randomBytes(32);
+    try {
+      newFile(pending, bytes);
+    } finally {
+      bytes.fill(0);
+    }
     try {
       fs.linkSync(pending, file);
     } catch (e) {
@@ -100,9 +105,6 @@ export function createKey(file) {
       fs.unlinkSync(pending);
     }
   }
-  const k = privateRead(file, 32);
-  ensure(k.length === 32, "invalid_master_key");
-  return k;
 }
 export function tx(db, fn) {
   db.exec("BEGIN IMMEDIATE");
