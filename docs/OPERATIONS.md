@@ -55,6 +55,7 @@ The existing backup and restore commands handle encrypted credential records. Us
 | npm test | Regression suite, cross-process quotas, startup integrity, copy upgrades, checkpoint rollback, real TLS over a private transport | Passed on macOS arm64 |
 | npm run verify | Disposable, credential-free control checks used by the dashboard | Passed |
 | npm run test:host | Loopback listener, ticket sign-in, shared CLI and MCP quota, revocation and shutdown | Passed on macOS and Ubuntu. macOS also launches the bundled command twice against one disposable store. |
+| npm run test:swift | Two Swift tool bindings with fixed inputs, actual MCP messages, quota exhaustion, revocation and audit integrity | Passed locally on macOS arm64. Model selection is a separate optional check. |
 | npm run test:container | Local image, native relay, authorized payment and database task | Passed with Docker on Ubuntu. Podman and Docker Desktop on macOS remain unverified. |
 | Claude Code MCP connection check | Installed Claude Code 2.1.326 connected to the packaged stdio server using a temporary local config | Connected; an interactive model-driven task was outside the run |
 | Live GitHub quota | One approved `GET /rate_limit` call with a temporary Actions token, followed by grant revocation and audit verification | [Passed on a push to main](https://github.com/ujjawal-bansal/EnvShield/actions/runs/48989615254/job/150680901668). This job runs only on pushes to main. |

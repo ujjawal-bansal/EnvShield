@@ -19,11 +19,19 @@ These checks used synthetic data on macOS arm64 with Node 26.13.1. The live dash
 | Procedure | Observed outcome |
 |---|---|
 | npm run demo | Import-free guest returned the status of payment 1 and two order rows. An out-of-scope GitHub identity request was refused before network access. The task session was revoked. |
-| npm test | All 23 tests passed, including GitHub response filtering and separate policy scopes for identity and quota. |
+| npm test | All 26 tests passed. Coverage includes GitHub response filtering, separate identity and quota grants, narrowed MCP tool discovery and revocation during a connection. |
 | npm run test:host | Both tests passed. The Mac launcher handled first use and restart. CLI and MCP requests shared one quota across four MCP protocol versions. |
-| Dashboard sign-in | The local state endpoint returned HTTP 403 without a ticket and HTTP 200 with the current ticket. The demo reported two allowed requests, one denial and no active grants. |
+| Dashboard sign-in | The local state endpoint returned HTTP 403 without a ticket and HTTP 200 with the current ticket. The initial demo reported two allowed requests, one denial and no active grants. |
 | npm run verify | All 25 checks passed. See the [verification report](../reports/SECURITY-VERIFICATION.md) and [machine-readable results](../reports/verification.json). |
 | node scripts/record-demo.mjs | Created a self-contained HTML console from a synthetic broker trace. The trace records 31 admitted requests along with policy and budget denials. |
+
+## Interactive and Swift MCP checks
+
+An interactive Codex session exchanged JSON-RPC messages with the CLI over stdio on 12 December 2026. The bridge had an empty environment and a two-request grant. It listed four session helpers, `payment_status` and `list_orders`. The permission check for GitHub quota returned false.
+
+Payment 1 returned `paid`. The first two orders returned `paid` and `pending`. A third lookup returned `session_quota`. After revocation, discovery returned `-32001` and the status call returned `session_revoked`. The audit chain verified. This exercise used the CLI directly. It did not configure an editor.
+
+The Swift client compiled and `npm run test:swift` passed on Apple silicon with fixed inputs. A separate attempt to run `npm run demo:apple` reached tool discovery, but the execution sandbox blocked the local model service. On-device tool selection remains unverified.
 
 ## Earlier release checks
 

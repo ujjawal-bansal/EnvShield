@@ -19,8 +19,11 @@ try {
   st.demoProject("demo");
   seedOrders(st, "demo");
   const r = await verify();
-  if (r.checks.some((c) => c.status !== "PASS"))
-    throw Error("Verification failure");
+  const failures = r.checks.filter((check) => check.status !== "PASS");
+  if (failures.length) {
+    const names = failures.map((check) => check.category + " (" + check.control + ")");
+    throw Error("Verification failed for " + names.join(", "));
+  }
   fs.writeFileSync(
     path.join(out, "verification.json"),
     JSON.stringify(r, null, 2) + "\n",

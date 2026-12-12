@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-12T15:07:58.971Z",
+  "generatedAt": "2026-12-12T15:32:13.093Z",
   "node": "v26.13.1",
   "platform": "darwin arm64",
   "checks": [
@@ -205,9 +205,9 @@
     {
       "category": "MCP interoperability",
       "control": "JSON-RPC stdio handshake",
-      "procedure": "Initialize, list tools and call an operation over framed streams.",
-      "expected": "Eight tools and a projected payment status.",
-      "actual": "Eight tools and a projected payment status.",
+      "procedure": "List tools for a payment-only grant. Request a payment and try an excluded order lookup.",
+      "expected": "Four session helpers and one payment tool. Payment succeeds, order lookup is denied and only one request is charged.",
+      "actual": "Four session helpers and one payment tool. Payment succeeds, order lookup is denied and only one request is charged.",
       "status": "PASS",
       "severity": "high",
       "limitation": "Protocol exercised directly. Third-party desktop clients were not launched.",

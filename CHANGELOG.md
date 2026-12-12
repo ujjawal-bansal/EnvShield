@@ -2,9 +2,13 @@
 
 ## Unreleased
 
+- Scoped MCP tool discovery to the current grant. Revoked and expired sessions can no longer list tools.
+- Added a Swift MCP example with separate commands for fixed-input checks and optional Apple on-device tool selection.
+- Updated the verification report to check payment-only discovery, blocked order access and quota accounting.
+
 - Added `github_rate_limit` to the CLI and MCP. Administrators can approve it independently of GitHub identity access. The response contains only the core REST limit, remaining requests and reset time.
 - Added a live GitHub quota check on pushes to `main` using a temporary Actions token and a one-request grant.
-- Updated the offline dashboard and verification report for all eight operations.
+- Updated the offline dashboard and verification report for all eight tools.
 
 ## 0.2.0 · 2026-12-10
 
