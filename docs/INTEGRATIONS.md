@@ -68,6 +68,10 @@ The optional [Swift example](../examples/AppleDemo.swift) uses the Mac's on-devi
 
 The Node runner starts a temporary loopback broker with a two-request grant that expires in two minutes. It starts Swift with an empty environment and keeps the grant in Node. Swift sends MCP messages over pipes. The runner checks actual arguments, projected responses, the exhausted quota, revocation and the audit chain. It prints the verified records and removes the disposable store. This same-account sample is for synthetic data. A native client still has the filesystem rights of its OS account.
 
+For a Finder launch, double-click **Verify-Apple.command** inside the checkout. This uses the live model path. A successful run prints `Verified Apple on-device tool calls with synthetic data.` The fixed-input command explicitly reports that it did not invoke a model. Both paths compare the text and structured MCP responses and confirm the revoked grant is denied.
+
+If the system reports `apple_model_manager_1008`, the model service failed during generation. Availability alone does not establish successful inference. Retry the live check in a normal interactive Mac session with the local model available. The runner reports a fixed error category and does not log framework diagnostics, substitute fixed inputs or switch to a cloud model.
+
 ### Codex
 
 User-owned config.toml entry. Set the executable path to your installed Node binary.

@@ -103,6 +103,49 @@ Each line authenticates a store identifier, an event number, the audit signature
 
 For full-state backup and recovery, use the configured log in place of the manual `--checkpoint` option in the examples below. Both restore modes verify the log without publishing the staged restore event. Stop the previous writer before opening the recovered broker against that log. The first verified start publishes the new audit head. Never point two independent database copies at one live log.
 
+### Separate account retention
+
+This option keeps a signed checkpoint readable by the broker and writable only by a different OS account. It complements the automatic local log. The custodian retains one numbered file per captured event. Retention advances when the separate transfer job runs. Choose a cadence based on how much recent history you can afford to lose. Review the [two-account CI drill](../integration/retention.test.mjs) before deployment.
+
+1. Set up automatic checkpoints on the verified source store. Keep the broker installation and launcher configuration under independent administrative control. Use two unprivileged accounts. The custodian must have no access to broker state or key material. The broker must have no ability to impersonate the custodian or change its code.
+2. Give the accounts a dedicated group for read access to the retained files. Use a fresh directory per store, for example `/srv/envshield-retained/demo`. Its owner is the custodian, its group is the dedicated group and its mode is `0750`. Use that group as the publisher's effective group. Use a canonical absolute path without symlinks. All ancestors must belong to root or the custodian and exclude group and other writes. The broker checks its write access along the entire path. Use a POSIX filesystem with hard links and directory sync support.
+3. Transfer the first record through a trusted supervisor. The example below runs on Linux from an administrator-controlled job with two separately configured identities. Adjust the paths to the installation. Both executables and the supervisor configuration must be outside either account's writable directories. The broker has no permission to run the supervisor. Keep agent shells out of both accounts.
+
+```bash
+set -euo pipefail
+app=/opt/envshield
+broker=(/usr/sbin/runuser -u es-broker -- /usr/bin/node "$app/bin/envshield.mjs")
+receiver=(/usr/sbin/runuser -u es-keeper -g es-readers -- /usr/bin/node "$app/bin/retain-checkpoint.mjs")
+config=(--home /srv/es-private/state --checkpoint-log /srv/es-private/logs/broker.checkpoints.jsonl)
+retained=/srv/envshield-retained/demo
+
+# First verified capture only. The receiver prints the event number and whether it added a file.
+"${broker[@]}" export-checkpoint "${config[@]}" | "${receiver[@]}" "$retained"
+"${broker[@]}" doctor "${config[@]}" --retained-dir "$retained"
+```
+
+4. Set `ENVSHIELD_RETAINED_DIR` alongside `ENVSHIELD_CHECKPOINT_LOG` on every broker invocation, including backup and restore. Alternatively, provide both CLI options. For subsequent captures use the same supervisor with the retained directory **also supplied to the exporter**. This checks the previous retained event before creating the next one.
+
+```bash
+"${broker[@]}" export-checkpoint "${config[@]}" --retained-dir "$retained" | "${receiver[@]}" "$retained"
+"${broker[@]}" doctor "${config[@]}" --retained-dir "$retained"
+```
+
+The pipe carries only the store identifier, event number, signature, format version and tag. Keep these records private. The receiver validates the format, checks the store against the previous entry and rejects decreasing event numbers or conflicting duplicates. It publishes complete files with mode `0440`. Repeating an identical transfer is harmless. Only the broker can authenticate the HMAC. Verify the first capture out of band against a known good source and monitor every transfer and the following `doctor` result.
+
+Check `checkpointLog.retainedThroughEvent` alongside `throughEvent` and `currentEvent`. **Current locally** means no custodian directory was supplied. **Retention behind** means the local audit has advanced beyond the retained checkpoint. A lagging but valid prefix allows work to continue. Events after that prefix rely on the local log until the next transfer. A missing, unsafe or mismatched configured directory prevents startup and new grants. A running broker can still commit emergency lockdown and revocation locally.
+
+Keep a single publisher. The broker scans numbered filenames and verifies the highest event on each log check. Monitor directory size and publication latency. Avoid files unrelated to the store. Preserve all evidence on a failure and reconcile the independently protected latest record before resuming. A missing latest file across restarts cannot be detected if the custodian itself was rolled back. Protect the storage volume and its backups separately.
+
+To reproduce the isolated Linux drill with Docker from the repository root, run the following commands. They use a temporary filesystem in the container and leave the host's accounts unchanged.
+
+```sh
+docker build -f integration/retention.Containerfile -t envshield-retention:local .
+docker run --rm --network none --read-only --cap-drop ALL \
+  --cap-add SETUID --cap-add SETGID --cap-add CHOWN \
+  --tmpfs /drill:rw,noexec,nosuid,nodev,mode=0755,size=32m envshield-retention:local
+```
+
 ## Recover all broker projects
 
 Use `backup-state` for an encrypted snapshot of the open broker database. Use `backup` for a single project's credential records. Each format has its own restore command.

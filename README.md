@@ -12,6 +12,8 @@ For a fresh Mac installation, extract the whole ZIP and double-click **Start-Env
 
 By default, new stores keep their raw key in a separate private directory. The development branch also supports [optional macOS Keychain storage](docs/OPERATIONS.md#macos-keychain). Startup validates the database's key binding, the ordered audit log, its authenticated head and signed current policies. To detect a rollback to an older, internally consistent database, keep a signed checkpoint or [enable automatic checkpoints](docs/OPERATIONS.md#automatic-checkpoints) on separate protected storage. Use a dedicated OS identity when deploying these controls.
 
+The current branch also supports [checkpoints held by a separate OS account](docs/OPERATIONS.md#separate-account-retention). Settings shows which events are covered by that account. See the [independent review brief](docs/SECURITY-REVIEW.md) for the remaining deployment review.
+
 ## Run the project
 
 Use macOS or Linux with **Node.js 24.10 or later** and npm. The delivered build was exercised on Apple Silicon with Node 26.13.1. Check the version from a terminal in the extracted EnvShield directory.
@@ -170,6 +172,7 @@ The first restore checks the encrypted records without opening a destination. Us
 | keychain-enroll NAME --input FILE | Copy a private 32-byte master key into a new macOS Keychain entry. Select it with `--keychain NAME`. |
 | backup, restore | Export and import encrypted credentials for one project |
 | checkpoint, check-checkpoint, init-checkpoint-log | Save or verify one signed audit checkpoint, or start an automatic log for an existing store. Choose the log with `--checkpoint-log FILE`. |
+| export-checkpoint | Send one signed checkpoint to the separate custodian over a trusted pipe. Check it on startup and recovery with `--retained-dir DIR`. |
 | backup-state, restore-state | Back up the broker database and verify or restore a locked copy in a fresh directory |
 | policy, compile, validate, simulate, approve | Export trusted policy, suggest, validate, compare trace and install approved revision |
 | grant, revoke, lockdown, resume | Create scoped tasks, terminate sessions and control global admission |

@@ -2,10 +2,12 @@
 
 ## Continuous integration
 
-Each push to `main` and each pull request targeting `main` runs the regression suite and native broker tests. Pushes to `main` also exercise the GitHub quota operation against the live API. [All five jobs passed on 13 December 2026](https://github.com/ujjawal-bansal/EnvShield/actions/runs/49024959515) at commit `a238d2e`.
+Each push to `main` and each pull request targeting `main` runs the regression suite and native broker tests. Pushes to `main` also exercise the GitHub quota operation against the live API. [All six jobs passed on 13 December 2026](https://github.com/ujjawal-bansal/EnvShield/actions/runs/49026892703) at commit `c9115ce`.
 
 | Environment | Observed result |
 |---|---|
+| [Linux, two OS accounts](https://github.com/ujjawal-bansal/EnvShield/actions/runs/49026892703/job/150801425744) | A disposable container with networking disabled used two UIDs and one read group. The broker could neither write nor remove retained files. The custodian could access neither database nor master key. A current snapshot restored locked. Replacing the database and local log with a matching older pair blocked startup before ticket creation and blocked stale recovery. The test filesystem was temporary. |
+| [Python cross-check on macOS](https://github.com/ujjawal-bansal/EnvShield/actions/runs/49026892703/job/150801425741) and both Ubuntu jobs | A separate implementation recomputed key binding, policy authentication, all five event signatures, the audit tail, five automatic log entries and a manual checkpoint. The broker's export matched the signed file. |
 | Ubuntu 24.04, Node 24.10.0 and 26.x, plus macOS on Node 26.x | Opened a loopback listener, signed in with a test ticket, looked up a payment and listed orders over five MCP revisions. The CLI and MCP calls consumed the same six-request allowance. The test checked revocation and ticket cleanup at shutdown. |
 | [Official MCP SDK clients](https://github.com/ujjawal-bansal/EnvShield/actions/runs/49024959515/job/150795216744) | TypeScript SDK 1.32.2, TypeScript client 2.5.0 and Python MCP 1.30.0 passed against disposable brokers. Discovery matched each grant. Each client exhausted one request, then lost discovery and tool access when its grant was revoked. |
 | macOS | Started the executable launcher from a different working directory, initialized a fresh project and reopened both saved projects after restart. |
@@ -21,7 +23,7 @@ These checks used synthetic data on macOS arm64 with Node 26.13.1. The live dash
 | Procedure | Observed outcome |
 |---|---|
 | npm run demo | Import-free guest returned the status of payment 1 and two order rows. An out-of-scope GitHub identity request was refused before network access. The task session was revoked. |
-| npm test | All 48 tests passed. The local suite used a simulated Keychain for missing, locked, malformed and mismatched keys. The project recovery test confirmed that previews and a wrong archive key leave the destination untouched. |
+| npm test | All 52 tests passed. These include rejection of a same-owner retention directory, invalid custodian input and a retained event beyond the restored database. The local suite used a simulated Keychain for missing, locked, malformed and mismatched keys. |
 | Automatic checkpoints | Six CLI writers advanced one ordered log. An older database failed before the dashboard could issue a ticket. Modified, replaced and truncated logs were rejected. The storage outage test blocked grants and confirmed emergency lockdown still revoked active sessions. |
 | backup-state and restore-state | Two projects were copied from a live database with committed WAL changes. The restored broker preserved the policy revisions, daily usage and signed history, cleared old workspace registrations, and started locked. Old sessions stayed revoked after resume. Wrong keys, modified or truncated archives, a newer checkpoint and existing targets were rejected. |
 | npm run test:host | Both tests passed. The Mac launcher handled first use and restart. CLI and MCP requests shared one quota across five MCP protocol versions. |
@@ -36,7 +38,7 @@ An interactive Codex session exchanged JSON-RPC messages with the CLI over stdio
 
 Payment 1 returned `paid`. The first two orders returned `paid` and `pending`. A third lookup returned `session_quota`. After revocation, discovery returned `-32001` and the status call returned `session_revoked`. The audit chain verified. This exercise used the CLI directly. It did not configure an editor.
 
-The Swift client compiled and `npm run test:swift` passed on Apple silicon with fixed inputs. A separate attempt to run `npm run demo:apple` reached tool discovery, but the execution sandbox blocked the local model service. On-device tool selection remains unverified.
+The Swift client compiled and `npm run test:swift` passed on Apple silicon with fixed inputs. Both MCP result formats matched and the revoked grant was refused. On macOS 27.2.1 the system reported the on-device model available, but generation failed with Apple Model Manager error 1008. A separate simple prompt without the broker produced the same error. The [interactive launcher](INTEGRATIONS.md#apple-foundation-models-on-mac) requires actual tool selection and has no fallback. A successful live model run remains unverified.
 
 ## Earlier release checks
 
@@ -51,4 +53,4 @@ The original v0.2.0 validation also included these checks. [The 11 December CI r
 
 ## Remaining limits
 
-The live check covers only GitHub's `GET /rate_limit`. The identity operation (`GET /user`) was tested with a local TLS fixture. An interactive model-driven editor task, isolation on the target deployment host and an independent security review remain outstanding.
+The live check covers only GitHub's `GET /rate_limit`. The identity operation (`GET /user`) was tested with a local TLS fixture. An interactive model-driven editor task, isolation and durable separate retention on the target deployment host, and an [independent security review](SECURITY-REVIEW.md) remain outstanding.

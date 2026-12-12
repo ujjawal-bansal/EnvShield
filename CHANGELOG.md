@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Added separate-account checkpoint retention, a signed export pipe, and independent event counts in Settings. A Linux CI drill checks startup and recovery after a rollback of both local files.
+- Added a Python check that recomputes audit and checkpoint signatures on disposable records using the standard library.
+- Added the Verify-Apple.command launcher and separate failure reports for model availability, model generation and MCP calls. The Swift demo verifies both response formats and checks denial after revocation.
 - Added MCP `2026-07-28` discovery and per-request version negotiation while retaining the four earlier stdio revisions.
 - Added structured results for compatible clients and closed output schemas for all eight tools. Unexpected fields now fail validation before either result format is sent.
 - Added integration tests with both TypeScript SDK generations and the Python MCP client, including revocation on a live connection.
