@@ -27,6 +27,15 @@ export const OPS = Object.freeze({
     units: 0,
     tokens: 0,
   },
+  "github.rate_limit": {
+    service: "github",
+    method: "GET",
+    destination: "api.github.com:443",
+    endpoint: "/rate_limit",
+    key: "GITHUB_TOKEN",
+    units: 0,
+    tokens: 0,
+  },
 });
 export const known = (op) => Object.hasOwn(OPS, op);
 export const defaults = () => ({
@@ -86,7 +95,7 @@ export function validate(m) {
     ensure(
       slug(name) &&
         Array.isArray(ops) &&
-        ops.length <= 3 &&
+        ops.length <= Object.keys(OPS).length &&
         new Set(ops).size === ops.length &&
         ops.every(known),
       "invalid_grant",
@@ -113,7 +122,7 @@ export function validate(m) {
 export function validateArgs(op, a) {
   if (op === "payments.status") return keys(a, ["id"]) && integer(a.id, 1, 3);
   if (op === "orders.list") return keys(a, ["limit"]) && integer(a.limit, 1, 5);
-  return op === "github.identity" && keys(a, []);
+  return (op === "github.identity" || op === "github.rate_limit") && keys(a, []);
 }
 export const digest = (m) => hash(JSON.stringify(m));
 export function assess(m, agent, op) {

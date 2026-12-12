@@ -7,7 +7,8 @@ import http from "node:http";
 import https from "node:https";
 import { Resolver } from "node:dns/promises";
 import { BlockList, isIPv4 } from "node:net";
-import { ensure, Fault } from "./common.mjs";
+import { ensure, Fault, integer } from "./common.mjs";
+import { OPS } from "./policy.mjs";
 
 export function ordersFile(store, project) {
   return path.join(store.home, project + ".orders.db");
@@ -31,6 +32,16 @@ export function projectResponse(op, data) {
       "upstream_schema",
     );
     return { accountType: data.type };
+  }
+  if (op === "github.rate_limit") {
+    const core = data?.resources?.core;
+    ensure(
+      integer(core?.limit, 1, 1_000_000) &&
+        integer(core.remaining, 0, core.limit) &&
+        integer(core.reset, 1, 9_999_999_999),
+      "upstream_schema",
+    );
+    return { limit: core.limit, remaining: core.remaining, resetAt: core.reset };
   }
   ensure(states.includes(data?.status), "upstream_schema");
   return { status: data.status };
@@ -179,7 +190,8 @@ async function resolveGithub(host) {
 }
 
 // Resolver and transport injection are available to trusted program code only.
-export async function githubIdentity(
+async function githubRequest(
+  op,
   value,
   { resolve = resolveGithub, request = https.request } = {},
 ) {
@@ -192,7 +204,7 @@ export async function githubIdentity(
     hostname: addresses[0],
     port: 443,
     method: "GET",
-    path: "/user",
+    path: OPS[op].endpoint,
     servername: githubHost,
     rejectUnauthorized: true,
     minVersion: "TLSv1.2",
@@ -205,17 +217,22 @@ export async function githubIdentity(
       accept: "application/vnd.github+json",
     },
   });
-  return projectResponse("github.identity", await receive(req));
+  return projectResponse(op, await receive(req));
+}
+export function githubIdentity(value, options) {
+  return githubRequest("github.identity", value, options);
+}
+export function githubRateLimit(value, options) {
+  return githubRequest("github.rate_limit", value, options);
 }
 export async function execute(store, s, op, args) {
   if (op === "orders.list")
     return queryWorker(ordersFile(store, s.project), args.limit);
-  const { value, verifier } = store.secret(
-    s.project,
-    op === "github.identity" ? "GITHUB_TOKEN" : "MOCK_API_KEY",
-  );
+  ensure(OPS[op]?.key, "unknown_operation");
+  const { value, verifier } = store.secret(s.project, OPS[op].key);
   try {
     if (op === "github.identity") return await githubIdentity(value);
+    if (op === "github.rate_limit") return await githubRateLimit(value);
     const headers = {
       authorization: "Bearer " + value.toString(),
       connection: "close",

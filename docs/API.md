@@ -22,6 +22,9 @@ The launcher writes a fresh private ticket for each server process. Select it in
 | payment_status | id, integer 1–3 | status equal to paid, pending or declined. Fixed GET /v1/payments/:id over a private channel |
 | list_orders | limit, integer 1–5 | Bounded synthetic id/status rows, sorted by ID |
 | github_identity | {} | accountType equal to User, Organization or Bot. Optional GET https://api.github.com/user and the GITHUB_TOKEN binding |
+| github_rate_limit | {} | Core REST quota as integer fields `limit`, `remaining` and `resetAt` (Unix seconds). Fixed GET https://api.github.com/rate_limit with the GITHUB_TOKEN binding |
+
+The two GitHub tools require separate policy grants. A quota lookup uses one EnvShield task request and zero simulated cost units. GitHub's quota snapshot describes the provider's core REST window. Other calls can change it before the next request.
 
 Extra fields are rejected. Common outcomes include policy_denied, reference_unavailable, invalid_arguments, session_expired, session_revoked, rate_limit, session_quota, daily_quota, budget_exhausted, lockdown, canary_detected, redirect_blocked, upstream_schema and upstream_denied. Invalid bearers cannot enumerate projects.
 

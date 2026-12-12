@@ -410,7 +410,7 @@
             "Usage & budgets",
             "Hard request quotas count admitted calls, including failed upstream calls.",
           ) +
-          `<div class="sections">${panel("Daily allocation", usage())}${panel("Session limits", kv("Max requests", l.requests) + bar(s.usage.requests, l.daily) + kv("Requests per minute", l.perMinute) + kv("Maximum lifetime", l.minutes + " min"))}</div><div class="detail">${panel("Pricing model", "<p>Each admitted mock payment costs 2 simulated units. The orders and identity operations cost 0 units in this model. No model tokens are consumed.</p>" + go("policy", "Review budget policy →"))}</div>`;
+          `<div class="sections">${panel("Daily allocation", usage())}${panel("Session limits", kv("Max requests", l.requests) + bar(s.usage.requests, l.daily) + kv("Requests per minute", l.perMinute) + kv("Maximum lifetime", l.minutes + " min"))}</div><div class="detail">${panel("Pricing model", "<p>Each admitted mock payment costs 2 simulated units. Orders and GitHub lookups cost 0 units. Each operation counts toward the request limit.</p>" + go("policy", "Review budget policy →"))}</div>`;
         break;
       case "database":
         content =

@@ -69,9 +69,21 @@ Tool approval prompts are controlled by each client. Approving a broker policy o
 
 ### Custom clients
 
-Call the seven typed tools in docs/API.md through the same stdio protocol or POST /api/agent with a session bearer. Use envshield request payment_status --args '{"id":1}' --session /private/agent/task.session for a terminal smoke test. The client bridge opens only a loopback connection and never opens the vault.
+Call the eight typed tools in docs/API.md through the same stdio protocol or POST /api/agent with a session bearer. Use envshield request payment_status --args '{"id":1}' --session /private/agent/task.session for a terminal smoke test. The client bridge opens only a loopback connection and never opens the vault.
 
 [Initialization-era MCP stdio transport](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports)
+
+## GitHub core REST quota
+
+Use this optional operation when a project already has a protected `GITHUB_TOKEN`. In **Access policies**, review the candidate and add `github.rate_limit` to the chosen agent's operation list. For a quota-only agent, its entire list should be `["github.rate_limit"]`. Include `envshield://PROJECT/GITHUB_TOKEN` in the references, replacing PROJECT with the actual project ID. Approve the policy and issue a fresh grant. Existing identity-only policies require an explicit change.
+
+From the agent account, use the session file issued for this task. Pass the port printed by the launcher.
+
+```sh
+./bin/envshield.mjs request github_rate_limit --session /private/agent/task.session --port 4318
+```
+
+The reply contains the core request allowance, remaining requests and the reset time in Unix seconds. Other resource limits, account metadata and response headers stay inside the broker. This endpoint accepts installation tokens. The separate identity operation requires a user token. [GitHub rate limits](https://docs.github.com/en/rest/rate-limit/rate-limit) · [GitHub user identity](https://docs.github.com/en/rest/users/users#get-the-authenticated-user)
 
 ## Native container agent · experimental
 

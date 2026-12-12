@@ -26,6 +26,7 @@ export const toolsList = [
     { limit: { type: "integer", minimum: 1, maximum: 5 } },
   ],
   ["github_identity", "Get the authenticated GitHub account type.", {}],
+  ["github_rate_limit", "Check the remaining GitHub core REST quota.", {}],
 ].map(([name, description, properties]) => ({
   name,
   description,
@@ -40,6 +41,7 @@ export const opTool = {
   payment_status: "payments.status",
   list_orders: "orders.list",
   github_identity: "github.identity",
+  github_rate_limit: "github.rate_limit",
 };
 const toolOp = Object.fromEntries(
   Object.entries(opTool).map(([a, b]) => [b, a]),

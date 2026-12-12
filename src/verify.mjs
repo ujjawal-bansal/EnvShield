@@ -176,7 +176,19 @@ export async function verify() {
           call(b, "unsupported_text_instruction", {}),
           "unknown_tool",
         );
-        assert.equal(toolsList.length, 7);
+        assert.deepEqual(
+          toolsList.map((tool) => tool.name).sort(),
+          [
+            "check_permission",
+            "check_reference",
+            "github_identity",
+            "github_rate_limit",
+            "list_orders",
+            "list_references",
+            "payment_status",
+            "session_status",
+          ],
+        );
         assert.deepEqual(await call(b, "list_references"), {
           references: [{ reference: ref(project, labKey), enabled: true }],
         });
@@ -246,6 +258,27 @@ export async function verify() {
         }
       },
       "A trusted upstream can still signal information through valid states or timing.",
+    );
+    await run(
+      "GitHub quota",
+      "Bounded core counters",
+      "Project a fixture with extra metadata and reject an inconsistent allowance.",
+      "Only the core limit, remaining requests and reset time are returned.",
+      () => {
+        const core = { limit: 1000, remaining: 732, reset: 1800000000 };
+        const response = { resources: { core, search: { remaining: 10 } } };
+        assert.deepEqual(projectResponse("github.rate_limit", response), {
+          limit: 1000,
+          remaining: 732,
+          resetAt: 1800000000,
+        });
+        core.remaining = core.limit + 1;
+        assert.throws(
+          () => projectResponse("github.rate_limit", response),
+          /upstream_schema/,
+        );
+      },
+      "Synthetic response only. The live quota check runs separately on GitHub Actions.",
     );
     await run(
       "Session lifetime",
@@ -449,7 +482,7 @@ export async function verify() {
       "MCP interoperability",
       "JSON-RPC stdio handshake",
       "Initialize, list tools and call an operation over framed streams.",
-      "Seven tools and a projected payment status.",
+      "Eight tools and a projected payment status.",
       async () => {
         const b = reset();
         const msg = (id, method, params) =>
@@ -478,7 +511,7 @@ export async function verify() {
           .trim()
           .split("\n")
           .map((s) => JSON.parse(s));
-        assert.equal(rows[1].result.tools.length, 7);
+        assert.deepEqual(rows[1].result.tools, toolsList);
         assert.equal(JSON.parse(rows[2].result.content[0].text).status, "paid");
       },
       "Protocol exercised directly. Third-party desktop clients were not launched.",

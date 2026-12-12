@@ -8,10 +8,20 @@ const server = https.createServer(
   (req, res) => {
     const ok =
       req.method === "GET" &&
-      req.url === "/user" &&
+      ["/user", "/rate_limit"].includes(req.url) &&
       req.headers.host === "api.github.com" &&
       req.headers.authorization === "Bearer synthetic-transport-key";
     res.writeHead(ok ? 200 : 403, { connection: "close" });
+    if (req.url === "/rate_limit") {
+      res.end(JSON.stringify({
+        resources: {
+          core: { limit: 1000, remaining: 0, reset: 1800000000, used: 1000 },
+          search: { remaining: 10 },
+        },
+        extra: "discard-this-field",
+      }));
+      return;
+    }
     res.end(JSON.stringify({ type: "User", extra: "discard-this-field" }));
   },
 );
