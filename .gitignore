@@ -6,6 +6,7 @@ node_modules/
 *.session
 *.ticket
 *.vault
+*.checkpoints.jsonl
 *.db
 *.db-*
 .DS_Store

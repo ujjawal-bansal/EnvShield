@@ -1,4 +1,4 @@
-import { ensure, keys, tx, ref, safeError, Fault, hash } from "./common.mjs";
+import { ensure, keys, ref, safeError, Fault, hash } from "./common.mjs";
 import { OPS, known, assess, validateArgs } from "./policy.mjs";
 import { execute } from "./gateway.mjs";
 
@@ -81,7 +81,7 @@ export async function dispatch(
         (v) => v === canary.reference || v === canary.decoy,
       )
     ) {
-      tx(store.db, () => {
+      store.transaction(() => {
         if (m.canaryAction === "revoke")
           store.run("UPDATE sessions SET revoked=1 WHERE id=?", s.id);
         store.event("canary.triggered", {
@@ -138,7 +138,7 @@ export async function dispatch(
     if (tool === "list_references") return { references: refs };
     if (tool === "check_reference") {
       const match = refs.find((r) => r.reference === args.reference);
-      tx(store.db, () => {
+      store.transaction(() => {
         store.session(bearer);
         store.event("reference.checked", {
           ...fields(),
@@ -157,7 +157,7 @@ export async function dispatch(
       };
     op = opTool[tool];
     ensure(known(op), "unknown_operation");
-    tx(store.db, () => {
+    store.transaction(() => {
       store.session(bearer);
       ensure(
         grants.includes(op) && assess(m, s.agent, op) === "allowed",
@@ -192,7 +192,7 @@ export async function dispatch(
         store.event("quota.reached", fields());
     });
     const result = await perform(store, s, op, args);
-    tx(store.db, () => {
+    store.transaction(() => {
       store.session(bearer);
       if (OPS[op].key)
         ensure(
@@ -208,8 +208,9 @@ export async function dispatch(
     return result;
   } catch (e) {
     const reason = safeError(e);
+    if (store.checkpointFailed) throw new Fault(reason);
     if (s)
-      tx(store.db, () =>
+      store.transaction(() =>
         store.event("operation.blocked", { ...fields(), reason }),
       );
     else if (
@@ -222,7 +223,7 @@ export async function dispatch(
         hash(bearer),
       );
       if (row)
-        tx(store.db, () =>
+        store.transaction(() =>
           store.event("session.denied", {
             project: row.project,
             agent: row.agent,

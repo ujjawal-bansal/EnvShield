@@ -7,7 +7,6 @@ import {
   newFile,
   readRegular,
   ref,
-  tx,
 } from "./common.mjs";
 import { manifest } from "./policy.mjs";
 
@@ -159,7 +158,7 @@ export function protect(store, scan) {
   ]);
   const pending = outs.filter(([f, d]) => checkOutput(f, d));
   const ig = ignoreRules(root);
-  tx(store.db, () => {
+  store.transaction(() => {
     store.create(preview.project);
     const recorded = store.one(
       "SELECT directory FROM workspaces WHERE project=?",

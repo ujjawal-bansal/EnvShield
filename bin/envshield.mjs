@@ -15,7 +15,6 @@ import {
   safeError,
   slug,
   token,
-  tx,
   integer,
 } from "../src/common.mjs";
 import { inspect, protect } from "../src/protect.mjs";
@@ -36,6 +35,7 @@ import {
 import { demo } from "../src/demo.mjs";
 import { seedOrders } from "../src/gateway.mjs";
 
+import { initCheckpointLog } from "../src/checkpoint-log.mjs";
 import { writeCheckpoint, checkCheckpoint } from "../src/checkpoint.mjs";
 import { upgradeCopy } from "../src/upgrade.mjs";
 import { backupState, restoreState } from "../src/state-backup.mjs";
@@ -60,6 +60,7 @@ Projects & vault
   delete NAME --confirm        Delete a stored reference
   checkpoint FILE              Write a signed audit checkpoint to separate storage
   check-checkpoint FILE        Validate the recorded audit prefix
+  init-checkpoint-log FILE     Start a new automatic checkpoint log for an existing store
   backup FILE                  New, encrypted project backup
   restore FILE --recovery-key FILE [--apply]   Verify first, restore into empty names
   backup-state FILE            Seal all broker projects, policies, usage and audit records
@@ -91,6 +92,7 @@ Agent integrations
 
 Key source: --key-file FILE or --keychain NAME (macOS, optional native build)
 Recovery: use --recovery-keychain NAME instead of --recovery-key FILE on macOS.
+Use --checkpoint-log FILE or ENVSHIELD_CHECKPOINT_LOG on every broker start.
 Common options: --home PRIVATE_DIR, --project NAME, --port 4317, --dry-run, --help
 Default project: demo. Default state: ~/.envshield. Default agent: developer-agent.
 --out FILE creates a new file. Existing output files are preserved.`;
@@ -115,6 +117,7 @@ for (const k of [
   "keychain",
   "recovery-keychain",
   "checkpoint",
+  "checkpoint-log",
 ])
   opts[k] = { type: "string" };
 for (const k of ["dry-run", "apply", "confirm", "help"])
@@ -174,8 +177,17 @@ async function main() {
     );
   }
   const checkpoint = o.checkpoint ?? process.env.ENVSHIELD_CHECKPOINT;
+  const checkpointLog = o["checkpoint-log"] ?? process.env.ENVSHIELD_CHECKPOINT_LOG;
+  ensure(checkpoint !== "", "checkpoint_path_required");
+  ensure(checkpointLog !== "", "checkpoint_log_path_required");
+  ensure(!(checkpoint && checkpointLog), "conflicting_checkpoint_sources");
+  if (cmd === "init-checkpoint-log") {
+    ensure(arg && pos.length === 2 && !o.out && !o.apply && !o["dry-run"] &&
+      !checkpointLog, "expected_new_checkpoint_log_path");
+    ensure(fs.statSync(path.join(home, "state.db")).size > 0, "existing_store_required");
+  }
   function openStore() {
-    const store = new Store(home, { keyFile, keychain });
+    const store = new Store(home, { keyFile, keychain, checkpointLog });
     try {
       if (checkpoint) checkCheckpoint(store, checkpoint);
       return store;
@@ -187,7 +199,8 @@ async function main() {
   if (cmd === "restore") {
     ensure(arg && pos.length === 2, "expected_project_backup_path");
     const apply = o.apply && !o["dry-run"];
-    ensure(apply || o.checkpoint === undefined, "project_preview_has_no_checkpoint");
+    ensure(apply || (o.checkpoint === undefined && o["checkpoint-log"] === undefined),
+      "project_preview_has_no_checkpoint");
     let destination;
     try {
       const result = restoreProject(arg, {
@@ -205,12 +218,12 @@ async function main() {
       arg && o.out === undefined && o.project === undefined && pos.length === 2,
       "expected_state_backup_path",
     );
-    ensure(checkpoint !== "", "checkpoint_path_required");
     if (cmd === "restore-state") {
       ensure(!o.apply || (o.home && !o["dry-run"]), "restore_requires_fresh_home");
       const result = restoreState(arg, o["recovery-key"], {
         recoveryKeychain,
         checkpoint,
+        checkpointLog,
         destination: o.apply ? home : undefined,
       });
       return emit(result);
@@ -228,7 +241,7 @@ async function main() {
     }
   }
   if (cmd === "upgrade-copy") {
-    ensure(arg && o.home && !keyFile && keychain === undefined, "upgrade_requires_source_and_new_home");
+    ensure(arg && o.home && !keyFile && keychain === undefined && !checkpointLog, "upgrade_requires_source_and_new_home");
     return emit(await upgradeCopy(arg, home));
   }
   if (["protect", "scan"].includes(cmd)) {
@@ -293,7 +306,7 @@ async function main() {
         break;
       }
       case "init":
-        tx(st.db, () => st.create(p));
+        st.transaction(() => st.create(p));
         result = { project: p, revision: st.project(p).revision };
         break;
       case "list":
@@ -362,7 +375,7 @@ async function main() {
               st.refs(p).some((r) => r.reference.endsWith("/" + arg)),
               "unknown_reference",
             );
-          tx(st.db, () =>
+          st.transaction(() =>
             st.put(p, arg, mock ? b : b.toString().replace(/\r?\n$/, ""), {
               replace: cmd === "rotate",
               synthetic: mock,
@@ -402,6 +415,9 @@ async function main() {
       case "score":
         result = snapshot(st, p, loadReport(st)).health;
         break;
+      case "init-checkpoint-log":
+        result = initCheckpointLog(st, arg);
+        break;
       case "checkpoint":
         result = writeCheckpoint(st, arg);
         break;
@@ -418,6 +434,7 @@ async function main() {
           keyProvider: st.keyProvider,
           keyFile: st.keyFile,
           auditIntegrity: st.verifyAudit(),
+          checkpointLog: st.checkpointLog?.inspect() ?? null,
           locked: st.locked(),
           projects: st.all("SELECT id,revision FROM projects"),
           guest: "numeric WebAssembly",

@@ -5,6 +5,7 @@ import { backup, DatabaseSync } from "node:sqlite";
 import { ensure, newFile, privateRead, ref, token, tx } from "./common.mjs";
 import { seal, subkey, unseal } from "./crypto.mjs";
 import { loadKey } from "./custody.mjs";
+import { CheckpointLog } from "./checkpoint-log.mjs";
 import { checkCheckpoint } from "./checkpoint.mjs";
 import { Store } from "./store.mjs";
 
@@ -23,7 +24,7 @@ function withImageKey(master, action) {
   }
 }
 
-function inspectImage(home, provider, checkpoint, restoring) {
+function inspectImage(home, provider, checkpoint, restoring, checkpointLog) {
   const file = path.join(home, "state.db");
   const db = new DatabaseSync(file, { readOnly: true, allowExtension: false });
   try {
@@ -45,6 +46,7 @@ function inspectImage(home, provider, checkpoint, restoring) {
   const store = new Store(home, provider);
   try {
     if (checkpoint) checkCheckpoint(store, checkpoint);
+    if (checkpointLog !== undefined) new CheckpointLog(store, checkpointLog).inspect();
     let references = 0;
     for (const row of store.db
       .prepare("SELECT project,name,ciphertext FROM secrets")
@@ -56,7 +58,7 @@ function inspectImage(home, provider, checkpoint, restoring) {
       projects: store.one("SELECT count(*) AS n FROM projects").n,
       references,
       throughEvent: store.one("SELECT coalesce(max(id),0) AS n FROM events").n,
-      checkpointVerified: Boolean(checkpoint),
+      checkpointVerified: Boolean(checkpoint || checkpointLog),
     };
     if (restoring) {
       tx(store.db, () => {
@@ -118,7 +120,7 @@ export async function backupState(store, file, checkpoint) {
       keyFile: store.keyFile ?? undefined,
       keychain: store.keychain,
     };
-    const summary = inspectImage(tmp, provider, checkpoint, false);
+    const summary = inspectImage(tmp, provider, checkpoint, false, store.checkpointLog?.file);
     const data = privateRead(image, maxImage);
     try {
       publishArchive(
@@ -137,7 +139,7 @@ export async function backupState(store, file, checkpoint) {
 export function restoreState(
   file,
   recoveryKey,
-  { checkpoint, destination, recoveryKeychain } = {},
+  { checkpoint, checkpointLog, destination, recoveryKeychain } = {},
 ) {
   ensure(file && (recoveryKey || recoveryKeychain), "state_backup_and_recovery_key_required");
   ensure(
@@ -168,7 +170,7 @@ export function restoreState(
     }
 
     // Verification rehearses the same transaction as an applied restore.
-    const summary = inspectImage(tmp, provider, checkpoint, true);
+    const summary = inspectImage(tmp, provider, checkpoint, true, checkpointLog);
     if (!destination) return { ...summary, restored: false };
     const home = path.join(parent, path.basename(destination));
     fs.mkdirSync(home, { mode: 0o700 });

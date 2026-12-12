@@ -4,6 +4,7 @@ import { randomUUID, randomBytes } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import {
   ensure,
+  Fault,
   hash,
   mac,
   token,
@@ -20,11 +21,14 @@ import {
 import { seal, unseal, subkey } from "./crypto.mjs";
 import { manifest, validate, known, digest } from "./policy.mjs";
 
+import { CheckpointLog } from "./checkpoint-log.mjs";
 import { loadKey, recoveryMaster } from "./custody.mjs";
 import { openVerified, checkAudit, tailTag, policyTag } from "./integrity.mjs";
 
 export class Store {
-  constructor(home, { clock = Date.now, keyFile, keychain, allowLegacy = false } = {}) {
+  constructor(home, { clock = Date.now, keyFile, keychain, checkpointLog, allowLegacy = false } = {}) {
+    if (checkpointLog !== undefined)
+      ensure(fs.statSync(path.join(home, "state.db")).size > 0, "existing_store_required");
     process.umask(0o077);
     ownDir(home);
     this.home = home;
@@ -57,6 +61,10 @@ export class Store {
         "PRAGMA busy_timeout=5000; PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL; PRAGMA trusted_schema=OFF;",
       );
       openVerified(this, allowLegacy);
+      if (checkpointLog !== undefined) {
+        this.checkpointLog = new CheckpointLog(this, checkpointLog);
+        this.checkpointLog.publish();
+      }
     } catch (e) {
       this.close();
       throw e;
@@ -79,6 +87,28 @@ export class Store {
   }
   run(sql, ...args) {
     return this.db.prepare(sql).run(...args);
+  }
+  transaction(action) {
+    return this.#commit(action, false);
+  }
+  #commit(action, restricting) {
+    if (!this.checkpointLog) return tx(this.db, action);
+    // A running administrator must still be able to lock down or revoke
+    // during a storage outage. Report the publication error after the change.
+    if (!restricting) ensure(!this.checkpointFailed, "checkpoint_restart_required");
+    const result = tx(this.db, () => {
+      if (!restricting) this.checkpointLog.sync(true);
+      return action();
+    });
+    // Never publish uncommitted events. Reacquire the writer lock and publish
+    // the newest committed head, even if another process committed in between.
+    try {
+      this.checkpointLog.publish();
+    } catch {
+      this.checkpointFailed = true;
+      throw new Fault("checkpoint_publication_failed_after_commit");
+    }
+    return result;
   }
   event(kind, fields = {}) {
     const prev = this.one(
@@ -186,7 +216,7 @@ export class Store {
     };
   }
   demoProject(project = "demo") {
-    tx(this.db, () => {
+    this.transaction(() => {
       this.create(project);
       if (
         !this.one(
@@ -235,13 +265,13 @@ export class Store {
     return revision;
   }
   approve(m, expected) {
-    return tx(this.db, () => {
+    return this.transaction(() => {
       ensure(expected === this.project(m.project).revision, "stale_revision");
       return this.approveInner(m);
     });
   }
   grant(project, agent, options = {}) {
-    return tx(this.db, () => {
+    return this.transaction(() => {
       const p = this.project(project),
         l = p.policy.limits;
       ensure(!this.locked(), "lockdown");
@@ -283,6 +313,7 @@ export class Store {
     });
   }
   session(bearer) {
+    ensure(!this.checkpointFailed, "checkpoint_restart_required");
     ensure(
       typeof bearer === "string" && bearer.length === 43,
       "invalid_session",
@@ -298,14 +329,14 @@ export class Store {
     return !!this.one("SELECT lockdown FROM settings WHERE id=1").lockdown;
   }
   lock(on) {
-    tx(this.db, () => {
+    this.#commit(() => {
       this.run("UPDATE settings SET lockdown=?", Number(on));
       if (on) this.run("UPDATE sessions SET revoked=1");
       this.event(on ? "access.locked" : "access.resumed");
-    });
+    }, on === true);
   }
   revoke(id) {
-    tx(this.db, () => {
+    this.#commit(() => {
       const s = this.one("SELECT * FROM sessions WHERE id=?", id);
       ensure(s, "unknown_session");
       this.run("UPDATE sessions SET revoked=1 WHERE id=?", id);
@@ -314,14 +345,14 @@ export class Store {
         project: s.project,
         agent: s.agent,
       });
-    });
+    }, true);
   }
   changeRef(project, name, action) {
     ensure(
       keyName(name) && ["enable", "disable", "delete"].includes(action),
       "invalid_action",
     );
-    tx(this.db, () => {
+    this.transaction(() => {
       const r =
         action === "delete"
           ? this.run(
@@ -433,7 +464,7 @@ export function restoreProject(file, { recoveryFile, recoveryKeychain, openDesti
       }
       if (store) store.event("backup.restored", { project });
     }
-    if (store) tx(store.db, processRows);
+    if (store) store.transaction(processRows);
     else processRows();
     return { project, count: rows.length, restored: !!store };
   } finally {
