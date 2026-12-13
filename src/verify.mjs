@@ -189,6 +189,7 @@ export async function verify() {
             "list_orders",
             "list_references",
             "payment_status",
+            "razorpay_payment_status",
             "session_status",
           ],
         );

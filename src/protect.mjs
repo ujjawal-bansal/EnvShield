@@ -8,7 +8,7 @@ import {
   readRegular,
   ref,
 } from "./common.mjs";
-import { manifest } from "./policy.mjs";
+import { manifest, suggestedOperations } from "./policy.mjs";
 
 const sensitive =
   /(?:KEY|TOKEN|SECRET|PASS(?:WORD|WD)?|CREDENTIAL|DATABASE_URL|DSN|CONNECTION_STRING)(?:_|$)/i;
@@ -74,7 +74,7 @@ export function inspect(dir, project) {
   }
   walk(root, 0);
   const refs = [...vars.keys()].map((k) => ref(project, k));
-  const inferred = vars.has("GITHUB_TOKEN") ? ["github.identity"] : [];
+  const inferred = suggestedOperations(key => vars.has(key));
   return {
     root,
     vars,
@@ -84,7 +84,7 @@ export function inspect(dir, project) {
       references: refs.sort(),
       inferred,
       reason: inferred.length
-        ? "GITHUB_TOKEN suggests account verification. Review before approval."
+        ? "Matching credential names found. Review each operation before approval."
         : "No supported service inferred.",
       outputs: [
         "envshield.json",

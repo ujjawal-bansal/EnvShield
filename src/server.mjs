@@ -17,7 +17,7 @@ import {
 } from "./common.mjs";
 import { dispatch } from "./broker.mjs";
 import { snapshot } from "./overview.mjs";
-import { validate, shadow, manifest } from "./policy.mjs";
+import { validate, shadow, manifest, suggestedOperations } from "./policy.mjs";
 import { verify } from "./verify.mjs";
 const assets = new Map([
   ["/", ["index.html", "text/html"]],
@@ -61,7 +61,7 @@ export function infer(store, p) {
   if (refs.includes(ref(p, "MOCK_API_KEY"))) ops.push("payments.status");
   if (fs.existsSync(path.join(store.home, p + ".orders.db")))
     ops.push("orders.list");
-  if (refs.includes(ref(p, "GITHUB_TOKEN"))) ops.push("github.identity");
+  ops.push(...suggestedOperations(key => refs.includes(ref(p, key))));
   return manifest(p, refs, ops);
 }
 async function body(req) {

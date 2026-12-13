@@ -1,4 +1,5 @@
 import { plain } from "./common.mjs";
+import { razorpayStates } from "./policy.mjs";
 
 const object = (properties) => ({
   type: "object", properties, required: Object.keys(properties), additionalProperties: false,
@@ -23,6 +24,7 @@ export const outputSchemas = {
   list_orders: object({ orders: array(object({ id: { type: "integer", minimum: 1 }, status })) }),
   github_identity: object({ accountType: { type: "string", enum: ["User", "Organization", "Bot"] } }),
   github_rate_limit: object({ limit: count, remaining: count, resetAt: count }),
+  razorpay_payment_status: object({ status: { type: "string", enum: razorpayStates } }),
 };
 
 // Check only the closed shapes above. Never interpret schemas supplied by a client.

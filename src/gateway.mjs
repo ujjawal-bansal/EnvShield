@@ -8,7 +8,7 @@ import https from "node:https";
 import { Resolver } from "node:dns/promises";
 import { BlockList, isIPv4 } from "node:net";
 import { ensure, Fault, integer } from "./common.mjs";
-import { OPS } from "./policy.mjs";
+import { OPS, razorpayStates, validateArgs } from "./policy.mjs";
 
 export function ordersFile(store, project) {
   return path.join(store.home, project + ".orders.db");
@@ -25,7 +25,12 @@ export function seedOrders(store, project) {
   }
 }
 const states = ["paid", "pending", "declined"];
-export function projectResponse(op, data) {
+export function projectResponse(op, data, id) {
+  if (op === "razorpay.status") {
+    ensure(data?.entity === "payment" && typeof id === "string" && data.id === id &&
+      razorpayStates.includes(data.status), "upstream_schema");
+    return { status: data.status };
+  }
   if (op === "github.identity") {
     ensure(
       ["User", "Organization", "Bot"].includes(data?.type),
@@ -176,8 +181,7 @@ for (const [ip, bits] of [
   blocked.addSubnet(ip, bits, "ipv4");
 export const publicV4 = (ip) =>
   typeof ip === "string" && isIPv4(ip) && !blocked.check(ip, "ipv4");
-const githubHost = "api.github.com";
-async function resolveGithub(host) {
+async function resolveProvider(host) {
   const resolver = new Resolver({ timeout: 1500, tries: 2 });
   const timer = setTimeout(() => resolver.cancel(), 3000);
   try {
@@ -190,12 +194,13 @@ async function resolveGithub(host) {
 }
 
 // Resolver and transport injection are available to trusted program code only.
-async function githubRequest(
-  op,
-  value,
-  { resolve = resolveGithub, request = https.request } = {},
+async function providerGet(
+  op, authorization, id,
+  { resolve = resolveProvider, request = https.request } = {},
 ) {
-  const addresses = await resolve(githubHost);
+  const razorpay = op === "razorpay.status";
+  const host = razorpay ? "api.razorpay.com" : "api.github.com";
+  const addresses = await resolve(host);
   ensure(
     addresses.length > 0 && addresses.every(publicV4),
     "destination_denied",
@@ -204,26 +209,37 @@ async function githubRequest(
     hostname: addresses[0],
     port: 443,
     method: "GET",
-    path: OPS[op].endpoint,
-    servername: githubHost,
+    path: razorpay ? OPS[op].endpoint.replace(":id", id) : OPS[op].endpoint,
+    servername: host,
     rejectUnauthorized: true,
     minVersion: "TLSv1.2",
     agent: false,
     headers: {
-      authorization: "Bearer " + value.toString(),
+      authorization,
       connection: "close",
-      host: githubHost,
+      host,
       "user-agent": "EnvShield-local",
-      accept: "application/vnd.github+json",
+      accept: razorpay ? "application/json" : "application/vnd.github+json",
     },
   });
-  return projectResponse(op, await receive(req));
+  return projectResponse(op, await receive(req), id);
 }
 export function githubIdentity(value, options) {
-  return githubRequest("github.identity", value, options);
+  return providerGet("github.identity", "Bearer " + value.toString(), undefined, options);
 }
 export function githubRateLimit(value, options) {
-  return githubRequest("github.rate_limit", value, options);
+  return providerGet("github.rate_limit", "Bearer " + value.toString(), undefined, options);
+}
+export async function razorpayStatus(key, secret, id, options) {
+  ensure(validateArgs("razorpay.status", { id }), "invalid_arguments");
+  ensure(/^rzp_(test|live)_[A-Za-z0-9]{8,64}$/.test(key.toString()) &&
+    secret.length > 0 && secret.length <= 256, "invalid_razorpay_binding");
+  const auth = Buffer.concat([key, Buffer.from(":"), secret]);
+  try {
+    return await providerGet("razorpay.status", "Basic " + auth.toString("base64"), id, options);
+  } finally {
+    auth.fill(0);
+  }
 }
 export async function execute(store, s, op, args) {
   if (op === "orders.list")
@@ -233,6 +249,11 @@ export async function execute(store, s, op, args) {
   try {
     if (op === "github.identity") return await githubIdentity(value);
     if (op === "github.rate_limit") return await githubRateLimit(value);
+    if (op === "razorpay.status") {
+      const key = store.secret(s.project, "RAZORPAY_KEY_ID").value;
+      try { return await razorpayStatus(key, value, args.id); }
+      finally { key.fill(0); }
+    }
     const headers = {
       authorization: "Bearer " + value.toString(),
       connection: "close",

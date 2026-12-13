@@ -1,4 +1,6 @@
 import { ensure, integer, keys, keyName, slug, ref, hash } from "./common.mjs";
+export const paymentIdPattern = "^pay_[A-Za-z0-9]{8,32}$";
+export const razorpayStates = ["created", "authorized", "captured", "refunded", "failed"];
 export const OPS = Object.freeze({
   "payments.status": {
     service: "mock-payments",
@@ -36,8 +38,26 @@ export const OPS = Object.freeze({
     units: 0,
     tokens: 0,
   },
+  "razorpay.status": {
+    service: "razorpay",
+    method: "GET",
+    destination: "api.razorpay.com:443",
+    endpoint: "/v1/payments/:id",
+    key: "RAZORPAY_KEY_SECRET",
+    additionalKeys: ["RAZORPAY_KEY_ID"],
+    units: 0,
+    tokens: 0,
+  },
 });
 export const known = (op) => Object.hasOwn(OPS, op);
+export function operationKeys(op) {
+  const spec = OPS[op];
+  return spec?.key ? [spec.key, ...(spec.additionalKeys ?? [])] : [];
+}
+export function suggestedOperations(has) {
+  return ["github.identity", "razorpay.status"]
+    .filter(op => operationKeys(op).every(has));
+}
 export const defaults = () => ({
   minutes: 30,
   requests: 20,
@@ -102,7 +122,7 @@ export function validate(m) {
     );
     for (const op of ops)
       ensure(
-        !OPS[op].key || m.references.includes(ref(m.project, OPS[op].key)),
+        operationKeys(op).every(key => m.references.includes(ref(m.project, key))),
         "missing_reference",
       );
   }
@@ -120,6 +140,8 @@ export function validate(m) {
   return m;
 }
 export function validateArgs(op, a) {
+  if (op === "razorpay.status")
+    return keys(a, ["id"]) && typeof a.id === "string" && new RegExp(paymentIdPattern).test(a.id);
   if (op === "payments.status") return keys(a, ["id"]) && integer(a.id, 1, 3);
   if (op === "orders.list") return keys(a, ["limit"]) && integer(a.limit, 1, 5);
   return (op === "github.identity" || op === "github.rate_limit") && keys(a, []);

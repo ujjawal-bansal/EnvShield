@@ -6,6 +6,15 @@ const [key, cert] = process.argv.slice(2);
 const server = https.createServer(
   { key: fs.readFileSync(key), cert: fs.readFileSync(cert) },
   (req, res) => {
+    if (req.headers.host === "api.razorpay.com") {
+      const auth = Buffer.from("rzp_test_DemoKey1234567:synthetic-transport-key").toString("base64");
+      const valid = req.method === "GET" && req.url === "/v1/payments/pay_DemoLookup1234" &&
+        req.headers.authorization === "Basic " + auth;
+      res.writeHead(valid ? 200 : 403, { connection: "close" });
+      res.end(JSON.stringify({ id: "pay_DemoLookup1234", entity: "payment",
+        status: "captured", email: "discard@example.invalid", notes: { private: "ignored" } }));
+      return;
+    }
     const ok =
       req.method === "GET" &&
       ["/user", "/rate_limit"].includes(req.url) &&

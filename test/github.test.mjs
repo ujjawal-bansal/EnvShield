@@ -7,7 +7,7 @@ import https from "node:https";
 import tls from "node:tls";
 import { execFileSync, spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { githubIdentity, githubRateLimit, projectResponse } from "../src/gateway.mjs";
+import { githubIdentity, githubRateLimit, projectResponse, razorpayStatus } from "../src/gateway.mjs";
 import { dispatch } from "../src/broker.mjs";
 import { ref, tx } from "../src/common.mjs";
 import { manifest, validate } from "../src/policy.mjs";
@@ -26,13 +26,17 @@ test("GitHub identity refuses mixed DNS answers before creating a request", asyn
   );
   assert.equal(opened, false);
 });
-test("GitHub operations authenticate TLS and return only the approved fields", async (t) => {
+test("GitHub and Razorpay authenticate TLS and return only the approved fields", async (t) => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "envshield-tls-"));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const payment = (secret, options) => razorpayStatus(Buffer.from("rzp_test_DemoKey1234567"),
+    secret, "pay_DemoLookup1234", options);
   for (const [host, operation, expected] of [
     ["api.github.com", githubIdentity, { accountType: "User" }],
     ["api.github.com", githubRateLimit, { limit: 1000, remaining: 0, resetAt: 1800000000 }],
     ["fixture.invalid", githubIdentity, null],
+    ["api.razorpay.com", payment, { status: "captured" }],
+    ["fixture.invalid", payment, null],
   ]) {
     const cert = path.join(root, host + ".pem"),
       key = path.join(root, host + ".key");
@@ -73,7 +77,7 @@ test("GitHub operations authenticate TLS and return only the approved fields", a
       const run = () =>
         operation(Buffer.from("synthetic-transport-key"), {
           resolve: async (name) => {
-            assert.equal(name, "api.github.com");
+            assert.equal(name, operation === payment ? "api.razorpay.com" : "api.github.com");
             return ["8.8.8.8"];
           },
           request: (opts) => {

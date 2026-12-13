@@ -1,5 +1,5 @@
 import { ensure, keys, ref, safeError, Fault, hash } from "./common.mjs";
-import { OPS, known, assess, validateArgs } from "./policy.mjs";
+import { OPS, known, assess, validateArgs, operationKeys, paymentIdPattern } from "./policy.mjs";
 import { execute } from "./gateway.mjs";
 
 export const toolsList = [
@@ -27,6 +27,8 @@ export const toolsList = [
   ],
   ["github_identity", "Get the authenticated GitHub account type.", {}],
   ["github_rate_limit", "Check the remaining GitHub core REST quota.", {}],
+  ["razorpay_payment_status", "Read the status of one Razorpay payment.",
+    { id: { type: "string", pattern: paymentIdPattern } }],
 ].map(([name, description, properties]) => ({
   name,
   description,
@@ -42,6 +44,7 @@ export const opTool = {
   list_orders: "orders.list",
   github_identity: "github.identity",
   github_rate_limit: "github.rate_limit",
+  razorpay_payment_status: "razorpay.status",
 };
 const toolOp = Object.fromEntries(
   Object.entries(opTool).map(([a, b]) => [b, a]),
@@ -132,7 +135,7 @@ export async function dispatch(
       .refs(s.project)
       .filter((r) =>
         grants.some(
-          (o) => OPS[o].key && r.reference === ref(s.project, OPS[o].key),
+          (o) => operationKeys(o).some(key => r.reference === ref(s.project, key)),
         ),
       );
     if (tool === "list_references") return { references: refs };
@@ -164,13 +167,7 @@ export async function dispatch(
         "policy_denied",
       );
       ensure(validateArgs(op, args), "invalid_arguments");
-      if (OPS[op].key)
-        ensure(
-          refs.some(
-            (r) => r.reference === ref(s.project, OPS[op].key) && r.enabled,
-          ),
-          "reference_unavailable",
-        );
+      requireBindings(store, s.project, op);
       const u = store.usage(s);
       ensure(u.session < s.cap, "session_quota");
       ensure(u.minute < l.perMinute, "rate_limit");
@@ -194,15 +191,7 @@ export async function dispatch(
     const result = await perform(store, s, op, args);
     store.transaction(() => {
       store.session(bearer);
-      if (OPS[op].key)
-        ensure(
-          store.one(
-            "SELECT enabled FROM secrets WHERE project=? AND name=?",
-            s.project,
-            OPS[op].key,
-          )?.enabled,
-          "reference_unavailable",
-        );
+      requireBindings(store, s.project, op);
       store.event("operation.completed", fields());
     });
     return result;
@@ -234,4 +223,10 @@ export async function dispatch(
     }
     throw new Fault(reason);
   }
+}
+
+function requireBindings(store, project, op) {
+  for (const key of operationKeys(op))
+    ensure(store.one("SELECT enabled FROM secrets WHERE project=? AND name=?", project, key)?.enabled,
+      "reference_unavailable");
 }
