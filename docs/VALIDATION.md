@@ -2,10 +2,12 @@
 
 ## Continuous integration
 
-Each push to `main` and each pull request targeting `main` runs the regression suite and native broker tests. Pushes to `main` also exercise the GitHub quota operation against the live API. [All six jobs passed on 13 December 2026](https://github.com/ujjawal-bansal/EnvShield/actions/runs/49070511446) at commit `55602c7`.
+Each push to `main` and each pull request targeting `main` runs the regression suite and native broker tests. Pushes to `main` also exercise the GitHub quota operation against the live API. [All seven jobs passed on 13 December 2026](https://github.com/ujjawal-bansal/EnvShield/actions/runs/49072498764) at commit `ea30534`.
 
 | Environment | Observed result |
 |---|---|
+| [Ubuntu, MySQL](https://github.com/ujjawal-bansal/EnvShield/actions/runs/49072498764/job/150949061975) | A disposable server denied the reader access to the patient column. The empty view returned zeros. With two waiting entries and one served entry, the SDK returned two and 15 minutes. The test checked quota exhaustion, revocation and audit integrity. The local Mac server exited during initialization, so this database result applies to Ubuntu. |
+| Razorpay HTTPS fixture | A private service checked the path, method, host and synthetic Basic auth. The client rejected an unrelated certificate and discarded customer details. No merchant API was contacted. |
 | [Linux, two OS accounts](https://github.com/ujjawal-bansal/EnvShield/actions/runs/49026892703/job/150801425744) | A disposable container with networking disabled used two UIDs and one read group. The broker could neither write nor remove retained files. The custodian could access neither database nor master key. A current snapshot restored locked. Replacing the database and local log with a matching older pair blocked startup before ticket creation and blocked stale recovery. The test filesystem was temporary. |
 | [Python cross-check on macOS](https://github.com/ujjawal-bansal/EnvShield/actions/runs/49026892703/job/150801425741) and both Ubuntu jobs | A separate implementation recomputed key binding, policy authentication, all five event signatures, the audit tail, five automatic log entries and a manual checkpoint. The broker's export matched the signed file. |
 | Ubuntu 24.04, Node 24.10.0 and 26.x, plus macOS on Node 26.x | Opened a loopback listener, signed in with a test ticket, looked up a payment and listed orders over five MCP revisions. The CLI and MCP calls consumed the same six-request allowance. The test checked revocation and ticket cleanup at shutdown. |
@@ -23,11 +25,11 @@ These checks used synthetic data on macOS arm64 with Node 26.13.1. The live dash
 | Procedure | Observed outcome |
 |---|---|
 | npm run demo | Import-free guest returned the status of payment 1 and two order rows. An out-of-scope GitHub identity request was refused before network access. The task session was revoked. |
-| npm test | All 59 tests passed, including local rehearsal, missing and lagging checkpoints, changed project data and Apple check status. The local suite used a simulated Keychain for missing, locked, malformed and mismatched keys. |
+| npm test | All 62 tests passed, including connector permissions, response filtering, local rehearsal, missing and lagging checkpoints, changed project data and Apple check status. The local suite used a simulated Keychain for missing, locked, malformed and mismatched keys. |
 | check-recovery | A local backup matched all nine tables at audit event 19. The same command without local-only mode refused missing separate custody. The [Linux drill](https://github.com/ujjawal-bansal/EnvShield/actions/runs/49068705233/job/150936986660) rejected a stale retained event and then passed after capture. A [hosted Mac](https://github.com/ujjawal-bansal/EnvShield/actions/runs/49068705233/job/150936986823) also rehearsed with a synthetic Keychain entry. |
 | Automatic checkpoints | Six CLI writers advanced one ordered log. An older database failed before the dashboard could issue a ticket. Modified, replaced and truncated logs were rejected. The storage outage test blocked grants and confirmed emergency lockdown still revoked active sessions. |
 | backup-state and restore-state | Two projects were copied from a live database with committed WAL changes. The restored broker preserved the policy revisions, daily usage and signed history, cleared old workspace registrations, and started locked. Old sessions stayed revoked after resume. Wrong keys, modified or truncated archives, a newer checkpoint and existing targets were rejected. |
-| npm run test:host | All three tests passed. The Mac dashboard launcher handled first use and restart. The Apple launcher resolved a symlink from Downloads and refused a detached copy with no terminal attached, including a partial project with a stray script. CLI and MCP requests shared one quota across five MCP protocol versions. |
+| npm run test:host | Four tests passed. A fresh app installed the packed build offline and ran init, preview, import, approval, grant, SDK import and MCP configuration. The Mac dashboard launcher handled first use and restart. The Apple launcher resolved a symlink from Downloads and refused a detached copy with no terminal attached, including a partial project with a stray script. CLI and MCP requests shared one quota across five MCP protocol versions. |
 | npm run test:mcp-clients | Three local SDK clients passed. The TypeScript v2 client negotiated per-request discovery, and the Python client negotiated `2025-11-25`. The tests used Python 3.13 and isolated temporary package directories. |
 | Dashboard sign-in | The local state endpoint returned HTTP 403 without a ticket and HTTP 200 with the current ticket. The initial demo reported two allowed requests, one denial and no active grants. |
 | npm run verify | All 28 checks passed, including a full database rollback and rejection of unexpected fields in structured MCP results. See the [verification report](../reports/SECURITY-VERIFICATION.md) and [machine-readable results](../reports/verification.json). |
@@ -40,6 +42,8 @@ An interactive Codex session exchanged JSON-RPC messages with the CLI over stdio
 Payment 1 returned `paid`. The first two orders returned `paid` and `pending`. A third lookup returned `session_quota`. After revocation, discovery returned `-32001` and the status call returned `session_revoked`. The audit chain verified. This exercise used the CLI directly. It did not configure an editor.
 
 ### Apple Foundation Models
+
+The interactive check passed again on the 0.3.0 broker with the updated tool catalog. Its synthetic grant still exposed just the two intended lookups and four helpers. This check does not exercise MySQL or a merchant account.
 
 On 13 December 2026, the [interactive launcher](INTEGRATIONS.md#apple-foundation-models-on-mac) passed in a local Terminal session on Apple silicon running macOS 27.2.1. The on-device model selected both tools against a disposable synthetic store. The broker checked the actual requests and responses.
 

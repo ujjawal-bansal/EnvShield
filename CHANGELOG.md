@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Added a local npm distribution, a backend client with TypeScript declarations, current-directory setup and MCP configuration generation.
+- Added a read-only MySQL queue summary and Razorpay payment status lookup. The dashboard can narrow a grant to one operation. Dashboard grants now default to at most five minutes and two requests.
+- Init uses the folder name for an explicit directory or a project with package.json or .env. Pass --project demo to keep the earlier name in those folders.
 - A detached Verify-Apple.command now asks for the complete EnvShield folder in Terminal before running Node. A shortcut to the original launcher works from any directory.
 - Added `check-recovery` to compare all nine broker tables with an encrypted backup and verify a temporary locked restore. The default check requires a matching separately retained event.
 - Integrations now shows the latest live Apple model check recorded by the Finder launcher. Fixed-input Swift tests cannot mark the live model as verified.
@@ -9,7 +12,7 @@
 - Added a Python check that recomputes audit and checkpoint signatures on disposable records using the standard library.
 - Added the Verify-Apple.command launcher and separate failure reports for model availability, model generation and MCP calls. The Swift demo verifies both response formats and checks denial after revocation.
 - Added MCP `2026-07-28` discovery and per-request version negotiation while retaining the four earlier stdio revisions.
-- Added structured results for compatible clients and closed output schemas for all eight tools. Unexpected fields now fail validation before either result format is sent.
+- Added structured results for compatible clients and closed output schemas for the original eight tools. Unexpected fields now fail validation before either result format is sent.
 - Added integration tests with both TypeScript SDK generations and the Python MCP client, including revocation on a live connection.
 - Added an optional automatic checkpoint log with startup verification and rollback checks during broker recovery. Settings now shows the latest checkpoint and audit event.
 - Added a whole-database rollback exercise to the verification lab and refreshed the offline demo.

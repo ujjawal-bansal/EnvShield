@@ -122,7 +122,7 @@ Tool approval prompts are controlled by each client. Approving a broker policy o
 
 ### Custom clients
 
-Call the eight typed tools in docs/API.md through the same stdio protocol or POST /api/agent with a session bearer. Use envshield request payment_status --args '{"id":1}' --session /private/agent/task.session for a terminal smoke test. The client bridge opens only a loopback connection and never opens the vault.
+Use the [Node.js backend client](QUICKSTART.md), the ten [typed tools](API.md#agent-tools) over stdio or POST /api/agent with a session bearer. Run `envshield mcp-config --session /private/agent/task.session --port 4317` to generate client JSON for an existing session. Use envshield request payment_status --args '{"id":1}' --session /private/agent/task.session for a terminal smoke test. The client bridge opens only a loopback connection and never opens the vault.
 
 For `2026-07-28`, put the protocol version and client capabilities in `params._meta` on each request. The example below lists tools without a preceding handshake.
 

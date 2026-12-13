@@ -1,4 +1,4 @@
-# Operating EnvShield 0.2 on one trusted host
+# Operating EnvShield 0.3 on one trusted host
 
 **Release scope.** This build is a candidate for a supervised single-host pilot. The verified workload is a bounded WebAssembly guest. Native editor isolation, public hosting and shared multi-tenant administration require separate deployment work. Run the broker as a dedicated account, with its installation and private directories inaccessible to agent identities. Running a native editor with the broker owner's shell privileges gives that editor the owner's file access.
 
@@ -230,6 +230,6 @@ Before resuming, stop the old writer and check the recovered policies, quotas, u
 
 The optional container check expects the locally built envshield-agent:local image from docs/INTEGRATIONS.md. Set ENVSHIELD_RUNTIME=docker for a local Docker engine. The test uses the broker's normal launcher with image pulls disabled. Review the target runtime's filesystem, process, privilege and networking boundaries independently. [Continuous integration results](https://github.com/ujjawal-bansal/EnvShield/actions/workflows/verify.yml)
 
-Node 24.10+ and a compatible POSIX host are required. The TLS regression uses the local openssl executable to generate ephemeral test certificates. The project carries no third-party npm runtime dependencies. Review current Node and OS security updates as part of deployment.
+Node 24.10+ and a compatible POSIX host are required. The TLS regression uses the local openssl executable to generate ephemeral test certificates. The core uses Node built-ins. Only the optional [MySQL adapter](QUICKSTART.md#mysql-queue-summary) needs mysql2. Review current Node and OS security updates as part of deployment.
 
 [Node SQLite backup API](https://nodejs.org/api/sqlite.html) · [SQLite online backup semantics](https://www.sqlite.org/backup.html) · [OWASP secrets management](https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html)

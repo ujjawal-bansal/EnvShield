@@ -6,7 +6,18 @@ EnvShield lets a developer authorize an agent to perform a particular job withou
 
 The local demonstration costs **₹0**, works offline after Node is installed and needs no npm dependencies. It includes an authenticated synthetic payment service, a separate orders database, an isolated deterministic agent and an administrator dashboard. This is an engineering release with a documented trust model and recorded test results. Production deployment needs independent review.
 
-## Release 0.2.0
+## Use EnvShield 0.3.0 in an existing project
+
+The [QueueLite setup guide](docs/QUICKSTART.md) covers local npm installation, preview, policy approval and a scoped backend client. Run `npm pack --ignore-scripts` from a trusted checkout. Install the resulting `envshield-local-0.3.0.tgz` by path. This is a private package.
+
+In a test app with package.json, `npx --no-install envshield init` creates a project named for the folder. Run `npx --no-install envshield protect` to preview the current directory. Review before adding `--apply`. Your backend must call a supported operation. Existing database drivers cannot authenticate with reference strings.
+
+| Operation | Returned data | Verified scope |
+|---|---|---|
+| `mysql.queue_summary` | Waiting count and average elapsed minutes | [Private MySQL view on Ubuntu](https://github.com/ujjawal-bansal/EnvShield/actions/runs/49072498764/job/150949061975) |
+| `razorpay.status` | Status of one payment by ID | Synthetic HTTPS fixture. Merchant validation remains open. |
+
+## Launch the dashboard from source
 
 For a fresh Mac installation, extract the whole ZIP and double-click **Start-EnvShield.command** inside it. Open **http://127.0.0.1:4318**. Click **Choose file**, press **Command + Shift + G** and paste the full `.ticket` path printed in Terminal. Press Return to select it. [Operating guide, v1 copy upgrade and deployment checks](docs/OPERATIONS.md).
 
@@ -43,11 +54,11 @@ On a MacBook Air M1, use a native arm64 build of Node. The default demo needs no
 | Project migration | Recursive bounded dotenv discovery, dry-run, no-clobber import, opaque references, Git ignore rules, opt-in Git hook and an inert MCP configuration example |
 | Permission compiler | Deterministic candidates from recognized variable names and the configured fixture database. Explicit admin approval installs a private trusted revision |
 | Task authorization | Project, agent and operation scope; bounded lifetime, optional narrower grants, revocation and global lockdown |
-| Network and DB gateways | Closed HTTP and SQL templates, response enums, read-only SQLite with an authorizer, bound parameters, row cap and worker deadline |
+| Network and DB gateways | GitHub and Razorpay HTTPS lookups, read-only SQLite orders and an optional aggregate query over a local MySQL socket |
 | Budget firewall | Atomic request reservation, session cap, rolling rate, UTC daily quota, simulated spending, quota alerts |
 | Monitoring | Chronological HMAC-chained events, optional automatic checkpoints, searchable audit export, monitored synthetic canaries and configurable revocation |
 | Policy simulation | Grant differences, changed limits, recorded operation replay, unused-grant review and revision history |
-| Agent interfaces | Isolated local Wasm guest, stdio MCP, loopback JSON API, deterministic demo agent, experimental native-container relay |
+| Agent interfaces | Node.js SDK with TypeScript declarations, isolated local Wasm guest, stdio MCP, loopback JSON API, deterministic demo agent, experimental native-container relay |
 | Assurance | Disposable defensive verification fixtures, downloadable reports, configuration score with weighted evidence and real remediation steps |
 | Dashboard | Dark/light responsive interface for projects, references, agents, timelines, budgets, policies, compilation, replay, controls, integrations and health |
 

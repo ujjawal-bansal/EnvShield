@@ -42,6 +42,10 @@ The administrator response also includes an installation-wide `appleCheck`. Its 
 | list_orders | limit, integer 1–5 | Bounded synthetic id/status rows, sorted by ID |
 | github_identity | {} | accountType equal to User, Organization or Bot. Optional GET https://api.github.com/user and the GITHUB_TOKEN binding |
 | github_rate_limit | {} | Core REST quota as integer fields `limit`, `remaining` and `resetAt` (Unix seconds). Fixed GET https://api.github.com/rate_limit with the GITHUB_TOKEN binding |
+| mysql_queue_summary | {} | `mysql.queue_summary` returns integer waitingCount and averageWaitMinutes from a local view. It requires MYSQL_QUEUE_DSN and a broker-configured socket. |
+| razorpay_payment_status | id matching `^pay_[A-Za-z0-9]{8,32}$` | `razorpay.status` requires RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET. Returns only status, one of created, authorized, captured, refunded or failed. |
+
+See the [Node client and connector setup](QUICKSTART.md). Neither operation accepts SQL, arbitrary URLs or customer records.
 
 The two GitHub tools require separate policy grants. A quota lookup uses one EnvShield task request and zero simulated cost units. GitHub's quota snapshot describes the provider's core REST window. Other calls can change it before the next request.
 

@@ -1,6 +1,6 @@
 # Threat model
 
-EnvShield v0.2 mediates individual operations. The developer places provider credentials in a private broker account and delegates a time-limited session. Possession of that session authorizes the operations assigned to it. A session file is sensitive even though it contains no provider key.
+EnvShield v0.3 mediates individual operations. The developer places provider credentials in a private broker account and delegates a time-limited session. Possession of that session authorizes the operations assigned to it. A session file is sensitive even though it contains no provider key.
 
 ## Boundaries
 
@@ -10,8 +10,8 @@ EnvShield v0.2 mediates individual operations. The developer places provider cre
 | Numeric WebAssembly guest | Computes an integer from a step index and a previous result | No imports, memory, WASI, syscalls, file handles, environment or network. An integer selects one of the fixed local operations |
 | Native agent in an optional container | Own filesystem and PID namespace, dropped capabilities, no external network, no host mounts | JSON request on stdout and projected response on stdin. The host relay retains the task bearer |
 | MCP client | Authority of the account running the editor plus its task bearer | Tool arguments and typed results. The stdio bridge connects to the broker through loopback |
-| Broker | Master key, trusted policy, SQLite metadata, TLS and fixed adapters | One named credential goes to the matching approved service |
-| Upstream | Receives a credential for its own service | Only explicit enum values and bounded synthetic order rows reach the agent |
+| Broker | Master key, trusted policy, SQLite metadata, TLS and fixed adapters | Each binding goes to its approved service |
+| Upstream | Receives a credential for its own service | Approved enum values, bounded counters and synthetic order rows reach the agent |
 
 The host operating system, installed Node runtime, trusted broker and administrator are inside the trusted computing base. Keep the broker installation outside every agent-writable repository. A host editor with shell access to the same user account can read the key, replace the broker, access browser memory and imitate the administrator. Running that editor with an MCP plugin alone supplies no containment. Use the import-free guest for the demonstrated isolation or independently verify a separate OS identity or VM and network policy. A browser extension with page access can see dashboard capabilities. Run the admin UI in a trusted profile.
 
@@ -35,6 +35,10 @@ All metered operations reserve capacity under SQLite BEGIN IMMEDIATE. Reservatio
 The synthetic payment service receives real HTTP on a private full-duplex pipe. There is no routable mock host. The optional GitHub adapter uses one fixed hostname and TLS server name. The two independently approved operations issue GET requests to `/user` or `/rate_limit`. The quota operation reveals aggregate core API activity through the remaining count. Grant it only to agents that need this information. The adapter resolves IPv4, rejects listed nonpublic ranges, connects to the checked address and refuses redirects. System TLS trust and public DNS remain assumptions. The GitHub resolver has a three-second cancellation deadline. No generic connection or external API access is available through the demonstrated guest.
 
 The synthetic DB is separate from broker state. SQLite has filesystem permissions rather than database passwords. The worker opens the database read-only, enables query-only mode, restricts compilation to SELECT and reads of the two named columns, binds an integer limit, checks result values, and runs under a two-second parent deadline. The broker exposes one read template. This integration is for the bundled synthetic orders schema.
+
+The optional Razorpay adapter checks both enabled references at admission and completion. It uses the same network restrictions as GitHub, with the TLS name api.razorpay.com. A grant covers payment IDs visible to the merchant account. Enforce ownership and tenant restrictions in the application. Only status is returned.
+
+The MySQL adapter trusts the broker-installed driver, administrator-controlled socket and its full path, database service, view owner and view definition. The worker receives credentials through a pipe, uses a read-only transaction and has a four-second deadline. The administrator must restrict the account to the intended view and tenant. Counts and averages can reveal activity in small queues. Restrict access and request volume accordingly.
 
 ## Detection and residual risks
 
