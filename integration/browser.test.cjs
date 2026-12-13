@@ -64,6 +64,10 @@ test("live Chrome sign-in, desktop and mobile navigation, and sign-out", async (
       await link.click();
       assert.equal(await link.getAttribute("aria-current"), "page");
       const heading = await page.locator("main h1").innerText();
+      if (heading === "Agent integrations" && process.platform === "linux") {
+        const section = page.locator("section").filter({ hasText: "Apple Foundation Models" });
+        assert.match(await section.innerText(), /Mac required/);
+      }
       if (heading === "Broker settings") {
         const section = page.locator("section").filter({ hasText: "Automatic checkpoints" });
         assert.match(await section.innerText(), /Current locally/);

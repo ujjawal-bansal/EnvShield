@@ -108,6 +108,27 @@
     `<div class="bar"><svg viewBox="0 0 100 1" preserveAspectRatio="none" aria-label="${esc(used)} of ${esc(total)}"><rect width="${Math.min(100, (100 * used) / Math.max(1, total))}" height="1" fill="var(--teal)"/></svg></div>`;
   const kv = (k, v) =>
     `<div class="pair"><span>${esc(k)}</span><b>${esc(v)}</b></div>`;
+  function applePanel(check) {
+    if (!check) return "";
+    const states = {
+      unsupported: ["Mac required", "neutral", "Run this optional check on an Apple silicon Mac with Apple Intelligence."],
+      untested: ["Not run", "neutral", "No live model result is available for this installation."],
+      running: ["In progress", "neutral", "Compiling the Swift client or waiting for the on-device model."],
+      stale: ["Run again", "warn", "The software has changed or the last check did not finish."],
+      unreadable: ["Unavailable", "warn", "The local check record could not be validated."],
+      failed: ["Failed", "bad", check.reason === "apple_model_manager_1008"
+        ? "Apple Model Manager returned error 1008 during generation. The live tool calls are unverified."
+        : "The live check did not finish successfully. Review the result in Terminal."],
+      passed: ["Passed", "", "The model selected both tools. The broker verified their results, the two-request quota, revocation and audit history."],
+    };
+    const [label, style, hint] = states[check.state] || states.unreadable;
+    return panel("Apple Foundation Models",
+      (check.at ? kv(check.state === "running" ? "Started" : "Last live check", esc(date(check.at))) : "") +
+      '<p class="hint">' + hint + '</p>' +
+      (check.state === "unsupported" ? "" :
+        '<p class="hint">Open <code>Verify-Apple.command</code> in Finder to run a live check with synthetic data. Fixed-input tests do not change this result.</p>'),
+      tag(label, style));
+  }
   function checkpointPanel(log) {
     const label = "Automatic checkpoints";
     if (!log)
@@ -510,6 +531,7 @@
             "Use a task-scoped session file with an MCP client or the isolated workload runner.",
           ) +
           `<div class="sections">${panel("MCP · standard I/O", pre("envshield mcp --session /private/agent.session") + '<p class="hint">Start the broker first. Configure the client with an absolute trusted executable path. A host editor needs its own OS boundary.</p>')}${panel("Isolated local task", pre("envshield run examples/task.wasm \\\n  --session /private/agent.session") + '<p class="hint">The numeric WebAssembly module has no host imports. Its approved operations run in the broker.</p>')}</div>`;
+        content += applePanel(s.appleCheck);
         break;
       case "settings":
         content =
@@ -681,7 +703,7 @@
         ticket &&
         !busy &&
         !document.hidden &&
-        ["overview", "activity", "alert"].includes(page) &&
+        ["overview", "activity", "alert", "code"].includes(page) &&
         document.activeElement?.id !== "filter"
       ) {
         try {

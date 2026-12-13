@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import http from "node:http";
 import { randomUUID } from "node:crypto";
+import { appleStatusReader } from "./apple-check.mjs";
 import {
   ensure,
   Fault,
@@ -82,6 +83,7 @@ async function body(req) {
   }
 }
 export function makeServer(store, { port, ticket }) {
+  const appleStatus = appleStatusReader();
   let verifying = false,
     agentRequests = 0;
   const server = http.createServer(
@@ -139,11 +141,10 @@ export function makeServer(store, { port, ticket }) {
           }
         }
         ensure(equal(auth, "Bearer " + ticket), "admin_login_required");
-        if (req.method === "GET" && url.pathname === "/api/state")
-          return send(
-            200,
-            snapshot(store, url.searchParams.get("project"), loadReport(store)),
-          );
+        if (req.method === "GET" && url.pathname === "/api/state") {
+          const state = snapshot(store, url.searchParams.get("project"), loadReport(store));
+          return send(200, { ...state, appleCheck: appleStatus() });
+        }
         ensure(
           req.method === "POST" && url.pathname === "/api/admin",
           "unknown_route",

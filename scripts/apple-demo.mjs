@@ -13,8 +13,10 @@ import { seedOrders } from "../src/gateway.mjs";
 import { serveMCP } from "../src/mcp.mjs";
 import { makeServer } from "../src/server.mjs";
 import { Store } from "../src/store.mjs";
+import { appleBuild, saveAppleCheck } from "../src/apple-check.mjs";
 
 const testBridge = process.argv[2] === "--test-bridge";
+const record = process.argv[2] === "--record";
 const clientErrors = new Map([
   [2, "on_device_model_unavailable"],
   [3, "apple_mcp_exchange_failed"],
@@ -119,7 +121,7 @@ async function runDemo(root, binary) {
 }
 
 async function main() {
-  ensure(process.argv.length === (testBridge ? 3 : 2), "unexpected_arguments");
+  ensure(process.argv.length === (testBridge || record ? 3 : 2), "unexpected_arguments");
   ensure(process.platform === "darwin", "macos_required");
   ensure(process.arch === "arm64" || testBridge, "apple_silicon_required");
   ensure(Number(os.release().split(".")[0]) >= 25, "macos_26_or_later_required");
@@ -161,7 +163,22 @@ async function main() {
   }
 }
 
-main().catch((error) => {
+async function run() {
+  if (!record) return main();
+  ensure(process.argv.length === 3 && process.platform === "darwin", "expected_mac_live_run");
+  const build = appleBuild();
+  saveAppleCheck(build, "running");
+  try {
+    await main();
+    ensure(build === appleBuild(), "source_changed_during_check");
+    saveAppleCheck(build, "passed");
+  } catch (err) {
+    saveAppleCheck(build, "failed", safeError(err));
+    throw err;
+  }
+}
+
+run().catch((error) => {
   console.error("Apple demo failed", safeError(error));
   if (safeError(error) === "apple_model_manager_1008") {
     console.error("The system model reported error 1008 during generation. Try Verify-Apple.command from Finder on the Mac. No fixed-input fallback ran.");
