@@ -65,6 +65,9 @@ Projects & vault
   backup FILE                  New, encrypted project backup
   restore FILE --recovery-key FILE [--apply]   Verify first, restore into empty names
   backup-state FILE            Seal all broker projects, policies, usage and audit records
+  check-recovery FILE          Rehearse recovery and compare with the current broker
+                               Requires recovery key, log and retained directory
+                               Use --local-only for a rehearsal without a custodian
   restore-state FILE --recovery-key FILE [--checkpoint FILE]
                                Verify only. Add --apply --home NEW_DIR for a locked copy
   demo-setup                   Install the synthetic service and orders fixture
@@ -123,7 +126,7 @@ for (const k of [
   "retained-dir",
 ])
   opts[k] = { type: "string" };
-for (const k of ["dry-run", "apply", "confirm", "help"])
+for (const k of ["dry-run", "apply", "confirm", "help", "local-only"])
   opts[k] = { type: "boolean" };
 const emit = (v, file) => {
   const out = JSON.stringify(v, null, 2) + "\n";
@@ -136,6 +139,7 @@ async function main() {
     allowPositionals: true,
   });
   const [cmd, arg] = pos;
+  ensure(!o["local-only"] || cmd === "check-recovery", "unexpected_local_only");
   if (!cmd || cmd === "help" || o.help) {
     console.log(help);
     return;
@@ -172,7 +176,7 @@ async function main() {
   const keychain = o.keychain ?? process.env.ENVSHIELD_KEYCHAIN;
   const recoveryKeychain = o["recovery-keychain"];
   ensure(keyFile === undefined || keychain === undefined, "conflicting_key_providers");
-  if (cmd === "restore" || cmd === "restore-state") {
+  if (cmd === "restore" || cmd === "restore-state" || cmd === "check-recovery") {
     ensure(o["recovery-key"] || recoveryKeychain, "recovery_key_required");
     ensure(
       o["recovery-key"] === undefined || recoveryKeychain === undefined,
@@ -187,6 +191,18 @@ async function main() {
   ensure(checkpoint !== "", "checkpoint_path_required");
   ensure(checkpointLog !== "", "checkpoint_log_path_required");
   ensure(!(checkpoint && checkpointLog), "conflicting_checkpoint_sources");
+  if (cmd === "check-recovery") {
+    ensure(arg && pos.length === 2 && Object.keys(o).every((k) => [
+      "home", "recovery-key", "recovery-keychain", "checkpoint-log", "retained-dir",
+      "local-only", "out",
+    ].includes(k)), "invalid_recovery_check");
+    ensure(checkpointLog, "checkpoint_log_required");
+    if (o["local-only"]) ensure(!retainedDir, "retention_cannot_be_ignored");
+    else ensure(retainedDir, "retained_checkpoint_required");
+    return emit(restoreState(arg, o["recovery-key"], {
+      recoveryKeychain, checkpointLog, retainedDir, compareHome: home,
+    }), o.out);
+  }
   if (cmd === "export-checkpoint") {
     ensure(checkpointLog && pos.length === 1 && !process.stdout.isTTY &&
       Object.keys(o).every((k) => ["home", "key-file", "keychain", "checkpoint-log", "retained-dir"].includes(k)),

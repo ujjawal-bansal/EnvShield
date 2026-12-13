@@ -8,6 +8,7 @@ import { loadKey } from "./custody.mjs";
 import { CheckpointLog } from "./checkpoint-log.mjs";
 import { checkCheckpoint } from "./checkpoint.mjs";
 import { Store } from "./store.mjs";
+import { compareBroker } from "./recovery-check.mjs";
 
 // This format contains one authenticated SQLite image, without archive paths.
 // Bound the image because the AEAD helpers operate on whole buffers.
@@ -24,7 +25,9 @@ function withImageKey(master, action) {
   }
 }
 
-function inspectImage(home, provider, checkpoint, restoring, checkpointLog, retainedDir) {
+function inspectImage(home, provider, {
+  checkpoint, restoring = false, checkpointLog, retainedDir, compareHome,
+}) {
   const file = path.join(home, "state.db");
   const db = new DatabaseSync(file, { readOnly: true, allowExtension: false });
   try {
@@ -63,6 +66,7 @@ function inspectImage(home, provider, checkpoint, restoring, checkpointLog, reta
     };
     if (progress?.retainedThroughEvent !== undefined)
       summary.retainedThroughEvent = progress.retainedThroughEvent;
+    if (compareHome !== undefined) compareBroker(compareHome, store.db, checkpointLog, progress);
     if (restoring) {
       tx(store.db, () => {
         store.run("UPDATE settings SET lockdown=1 WHERE id=1");
@@ -71,7 +75,9 @@ function inspectImage(home, provider, checkpoint, restoring, checkpointLog, reta
         store.run("DELETE FROM workspaces");
         store.event("store.restored", { schema: 2 });
       });
-      ensure(store.locked() && store.verifyAudit(), "recovery_integrity_failed");
+      ensure(store.locked() && store.verifyAudit() &&
+        !store.one("SELECT 1 FROM sessions WHERE revoked IS NOT 1 LIMIT 1") &&
+        !store.one("SELECT 1 FROM workspaces LIMIT 1"), "recovery_integrity_failed");
       const wal = store.one("PRAGMA wal_checkpoint(TRUNCATE)");
       ensure(
         !wal.busy && wal.log === wal.checkpointed,
@@ -123,8 +129,11 @@ export async function backupState(store, file, checkpoint) {
       keyFile: store.keyFile ?? undefined,
       keychain: store.keychain,
     };
-    const summary = inspectImage(tmp, provider, checkpoint, false,
-      store.checkpointLog?.file, store.checkpointLog?.retainedDir);
+    const summary = inspectImage(tmp, provider, {
+      checkpoint,
+      checkpointLog: store.checkpointLog?.file,
+      retainedDir: store.checkpointLog?.retainedDir,
+    });
     const data = privateRead(image, maxImage);
     try {
       publishArchive(
@@ -143,8 +152,10 @@ export async function backupState(store, file, checkpoint) {
 export function restoreState(
   file,
   recoveryKey,
-  { checkpoint, checkpointLog, retainedDir, destination, recoveryKeychain } = {},
+  { checkpoint, checkpointLog, retainedDir, destination, recoveryKeychain, compareHome } = {},
 ) {
+  if (compareHome !== undefined)
+    ensure(compareHome && checkpointLog && !destination && !checkpoint, "invalid_recovery_check");
   ensure(retainedDir === undefined || checkpointLog, "retention_requires_checkpoint_log");
   ensure(file && (recoveryKey || recoveryKeychain), "state_backup_and_recovery_key_required");
   ensure(
@@ -175,7 +186,20 @@ export function restoreState(
     }
 
     // Verification rehearses the same transaction as an applied restore.
-    const summary = inspectImage(tmp, provider, checkpoint, true, checkpointLog, retainedDir);
+    const summary = inspectImage(tmp, provider, {
+      checkpoint, restoring: true, checkpointLog, retainedDir, compareHome,
+    });
+    if (compareHome !== undefined) return {
+      checkedAt: new Date().toISOString(),
+      scope: retainedDir === undefined ? "local-only" : "separate-account",
+      throughEvent: summary.throughEvent,
+      retainedThroughEvent: summary.retainedThroughEvent ?? null,
+      brokerDataMatched: true,
+      rehearsalLocked: true,
+      inheritedSessionsRevoked: true,
+      workspacePathsCleared: true,
+      restored: false,
+    };
     if (!destination) return { ...summary, restored: false };
     const home = path.join(parent, path.basename(destination));
     fs.mkdirSync(home, { mode: 0o700 });
