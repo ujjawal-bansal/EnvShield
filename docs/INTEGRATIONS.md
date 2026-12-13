@@ -70,6 +70,8 @@ The Node runner starts a temporary loopback broker with a two-request grant that
 
 For a Finder launch, double-click **Verify-Apple.command** inside the checkout. This uses the live model path. A successful run prints `Verified Apple on-device tool calls with synthetic data.` The fixed-input command explicitly reports that it did not invoke a model. Both paths compare the text and structured MCP responses and confirm the revoked grant is denied.
 
+If Terminal reports `MODULE_NOT_FOUND` for `Downloads/scripts/apple-demo.mjs`, the launcher was copied without its project. The model check has not started. Open the original launcher in the full project, or run `./Verify-Apple.command` from its root. A detached copy of the updated launcher prompts for the trusted project folder in an interactive Terminal. Drag that folder into Terminal and press Return. For a reusable shortcut, create a Finder alias of the original launcher and move the alias.
+
 If the system reports `apple_model_manager_1008`, the model service failed during generation. Availability alone does not establish successful inference. Retry the live check in a normal interactive Mac session with the local model available. The runner reports a fixed error category and does not log framework diagnostics, substitute fixed inputs or switch to a cloud model.
 
 The Finder launcher runs `node scripts/apple-demo.mjs --record`. Open **Integrations → Apple Foundation Models** in the live console for the latest result. The page checks for updates every ten seconds while visible. Only a completed, live two-tool run can record success. The ordinary console-only demo and fixed-input checks leave this record alone.

@@ -126,7 +126,7 @@
       (check.at ? kv(check.state === "running" ? "Started" : "Last live check", esc(date(check.at))) : "") +
       '<p class="hint">' + hint + '</p>' +
       (check.state === "unsupported" ? "" :
-        '<p class="hint">Open <code>Verify-Apple.command</code> in Finder to run a live check with synthetic data. Fixed-input tests do not change this result.</p>'),
+        '<p class="hint">In Finder, open <code>Verify-Apple.command</code> inside the full EnvShield project folder. The live check uses synthetic data. Fixed-input tests do not change this result.</p>'),
       tag(label, style));
   }
   function checkpointPanel(log) {

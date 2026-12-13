@@ -4,7 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";
 import { fileURLToPath } from "node:url";
-import { spawn, execFileSync } from "node:child_process";
+import { spawn, spawnSync, execFileSync } from "node:child_process";
 import { once } from "node:events";
 import { createInterface } from "node:readline";
 const cli = fileURLToPath(new URL("../bin/envshield.mjs", import.meta.url));
@@ -189,6 +189,45 @@ test(
         (e) => e.stderr.toString().includes("session_revoked"),
       );
     });
+  },
+);
+
+test(
+  "Apple launcher rejects a detached copy and resolves a shortcut to the full project",
+  { skip: process.platform !== "darwin" },
+  (t) => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "es apple launcher "));
+    t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+    const project = path.join(root, "EnvShield checkout");
+    const downloads = path.join(root, "Downloads");
+    const file = "Verify-Apple.command";
+    const source = fileURLToPath(new URL("../" + file, import.meta.url));
+    const options = { cwd: downloads, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], timeout: 5000 };
+    for (const dir of [downloads, project]) {
+      fs.mkdirSync(path.join(dir, "scripts"), { recursive: true });
+      fs.copyFileSync(source, path.join(dir, file));
+    }
+    // Neither the working directory nor a stray script identifies the project.
+    const copy = path.join(downloads, file);
+    for (const partial of [false, true]) {
+      if (partial) fs.writeFileSync(path.join(downloads, "scripts/apple-demo.mjs"), "process.exit(42)");
+      const result = spawnSync(copy, [], options);
+      assert.equal(result.status, 1);
+      assert.match(result.stderr, /inside the EnvShield folder/);
+      assert.doesNotMatch(result.stderr, /MODULE_NOT_FOUND/);
+    }
+
+    for (const dir of ["src", "examples"]) fs.mkdirSync(path.join(project, dir));
+    fs.writeFileSync(path.join(project, "package.json"), "{}");
+    fs.writeFileSync(path.join(project, "src/apple-check.mjs"), "");
+    fs.writeFileSync(path.join(project, "examples/AppleDemo.swift"), "");
+    fs.writeFileSync(path.join(project, "scripts/apple-demo.mjs"),
+      'console.log("fixture", process.argv.slice(2).join(" "));');
+    const link = path.join(downloads, "Run Apple.command");
+    fs.symlinkSync(path.join(project, file), link);
+    for (const entry of [path.join(project, file), link]) {
+      assert.match(execFileSync(entry, [], options), /fixture --record\n$/);
+    }
   },
 );
 

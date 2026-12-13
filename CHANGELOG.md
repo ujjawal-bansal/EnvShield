@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A detached Verify-Apple.command now asks for the complete EnvShield folder in Terminal before running Node. A shortcut to the original launcher works from any directory.
 - Added `check-recovery` to compare all nine broker tables with an encrypted backup and verify a temporary locked restore. The default check requires a matching separately retained event.
 - Integrations now shows the latest live Apple model check recorded by the Finder launcher. Fixed-input Swift tests cannot mark the live model as verified.
 - Added separate-account checkpoint retention, a signed export pipe, and independent event counts in Settings. A Linux CI drill checks startup and recovery after a rollback of both local files.
