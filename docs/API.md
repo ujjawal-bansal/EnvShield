@@ -18,11 +18,17 @@ The administrator response from `GET /api/state` includes `checkpointLog`. When 
 | State | Meaning |
 |---|---|
 | `current` | `throughEvent` matches `currentEvent` at the time of inspection. |
-| `behind` | The latest committed audit event is ahead of the retained checkpoint. Check the next refresh and investigate persistent lag. |
+| `behind` | The latest committed audit event is ahead of the local automatic log. Check the next refresh and investigate persistent lag. |
 | `unavailable` | The broker could not verify the log. Check storage and permissions. |
 | `restart` | A database commit succeeded but checkpoint publication failed. Reconcile the change before retrying. |
 
 The response excludes the log path, signatures and tags. The [operating guide](OPERATIONS.md#automatic-checkpoints) covers restart and recovery. If an operation returns `checkpoint_publication_failed_after_commit`, inspect the recorded outcome before sending another request. A lockdown or revocation can take effect even when the log is unavailable.
+
+When a separate account is configured, compare `retainedThroughEvent` with `currentEvent` in addition to checking the local state. A current local log may still be ahead of the custodian's copy.
+
+### Apple check status
+
+The administrator response also includes an installation-wide `appleCheck`. Its state is one of `unsupported`, `untested`, `running`, `passed`, `failed`, `stale` or `unreadable`. The last attempt may include a timestamp in milliseconds and a fixed failure category. This read-only status never starts the model. Agent tools do not expose it.
 
 ## Agent tools
 

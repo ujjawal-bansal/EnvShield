@@ -174,6 +174,7 @@ The first restore checks the encrypted records without opening a destination. Us
 | checkpoint, check-checkpoint, init-checkpoint-log | Save or verify one signed audit checkpoint, or start an automatic log for an existing store. Choose the log with `--checkpoint-log FILE`. |
 | export-checkpoint | Send one signed checkpoint to the separate custodian over a trusted pipe. Check it on startup and recovery with `--retained-dir DIR`. |
 | backup-state, restore-state | Back up the broker database and verify or restore a locked copy in a fresh directory |
+| check-recovery FILE | [Compare an encrypted backup with the live broker](docs/OPERATIONS.md#compare-a-backup-with-the-current-broker) and rehearse a locked restore. Requires a current custodian checkpoint by default. |
 | policy, compile, validate, simulate, approve | Export trusted policy, suggest, validate, compare trace and install approved revision |
 | grant, revoke, lockdown, resume | Create scoped tasks, terminate sessions and control global admission |
 | request, mcp, run, container | Loopback calls, stdio MCP, isolated numeric guest and optional offline native image |

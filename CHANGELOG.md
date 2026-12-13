@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added `check-recovery` to compare all nine broker tables with an encrypted backup and verify a temporary locked restore. The default check requires a matching separately retained event.
+- Integrations now shows the latest live Apple model check recorded by the Finder launcher. Fixed-input Swift tests cannot mark the live model as verified.
 - Added separate-account checkpoint retention, a signed export pipe, and independent event counts in Settings. A Linux CI drill checks startup and recovery after a rollback of both local files.
 - Added a Python check that recomputes audit and checkpoint signatures on disposable records using the standard library.
 - Added the Verify-Apple.command launcher and separate failure reports for model availability, model generation and MCP calls. The Swift demo verifies both response formats and checks denial after revocation.

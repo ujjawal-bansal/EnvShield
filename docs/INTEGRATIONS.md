@@ -72,6 +72,10 @@ For a Finder launch, double-click **Verify-Apple.command** inside the checkout. 
 
 If the system reports `apple_model_manager_1008`, the model service failed during generation. Availability alone does not establish successful inference. Retry the live check in a normal interactive Mac session with the local model available. The runner reports a fixed error category and does not log framework diagnostics, substitute fixed inputs or switch to a cloud model.
 
+The Finder launcher runs `node scripts/apple-demo.mjs --record`. Open **Integrations → Apple Foundation Models** in the live console for the latest result. The page checks for updates every ten seconds while visible. Only a completed, live two-tool run can record success. The ordinary console-only demo and fixed-input checks leave this record alone.
+
+The launcher saves a local status, time, build fingerprint and optional error category in `build/apple-check.json`. The dashboard omits the fingerprint. A changed broker or client, Node version or OS build makes the prior result stale when the broker restarts. A run still marked in progress after seven minutes also appears stale. This file is editable by its owner. Exclude it from independent security or release approval decisions.
+
 ### Codex
 
 User-owned config.toml entry. Set the executable path to your installed Node binary.

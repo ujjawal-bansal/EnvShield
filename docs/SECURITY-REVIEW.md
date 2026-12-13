@@ -32,6 +32,8 @@ The [Python check](../integration/check_audit.py) builds a fresh store through t
 
 ## Evidence and decision
 
+Request a [current recovery comparison](OPERATIONS.md#compare-a-backup-with-the-current-broker) from the target installation. Check the report scope, source revision and capture time. Repeat it using a disposable copy with separate accounts. A local-only rehearsal leaves independent retention unverified.
+
 Use the [validation ledger](VALIDATION.md) and [CI runs](https://github.com/ujjawal-bansal/EnvShield/actions/workflows/verify.yml) to reproduce the exact candidate. Review changes since any earlier assessment. Run the [two-account drill](OPERATIONS.md#separate-account-retention) and repeat a recovery exercise on the target deployment's disposable infrastructure.
 
 Return a dated report with reviewer identity, independence and scope, commit hash, tested configuration, exclusions, findings ranked by impact, remediation owners and retest evidence. Use the [private reporting process](../SECURITY.md) for sensitive findings. The operator should document accepted risks and the final deployment decision separately. Do not attach live credentials or private checkpoint files.

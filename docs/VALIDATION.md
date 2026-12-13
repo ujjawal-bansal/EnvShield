@@ -2,7 +2,7 @@
 
 ## Continuous integration
 
-Each push to `main` and each pull request targeting `main` runs the regression suite and native broker tests. Pushes to `main` also exercise the GitHub quota operation against the live API. [All six jobs passed on 13 December 2026](https://github.com/ujjawal-bansal/EnvShield/actions/runs/49026892703) at commit `c9115ce`.
+Each push to `main` and each pull request targeting `main` runs the regression suite and native broker tests. Pushes to `main` also exercise the GitHub quota operation against the live API. [All six jobs passed on 13 December 2026](https://github.com/ujjawal-bansal/EnvShield/actions/runs/49068705233) at commit `1c54dca`.
 
 | Environment | Observed result |
 |---|---|
@@ -23,7 +23,8 @@ These checks used synthetic data on macOS arm64 with Node 26.13.1. The live dash
 | Procedure | Observed outcome |
 |---|---|
 | npm run demo | Import-free guest returned the status of payment 1 and two order rows. An out-of-scope GitHub identity request was refused before network access. The task session was revoked. |
-| npm test | All 52 tests passed. These include rejection of a same-owner retention directory, invalid custodian input and a retained event beyond the restored database. The local suite used a simulated Keychain for missing, locked, malformed and mismatched keys. |
+| npm test | All 59 tests passed, including local rehearsal, missing and lagging checkpoints, changed project data and Apple check status. The local suite used a simulated Keychain for missing, locked, malformed and mismatched keys. |
+| check-recovery | A local backup matched all nine tables at audit event 19. The same command without local-only mode refused missing separate custody. The [Linux drill](https://github.com/ujjawal-bansal/EnvShield/actions/runs/49068705233/job/150936986660) rejected a stale retained event and then passed after capture. A [hosted Mac](https://github.com/ujjawal-bansal/EnvShield/actions/runs/49068705233/job/150936986823) also rehearsed with a synthetic Keychain entry. |
 | Automatic checkpoints | Six CLI writers advanced one ordered log. An older database failed before the dashboard could issue a ticket. Modified, replaced and truncated logs were rejected. The storage outage test blocked grants and confirmed emergency lockdown still revoked active sessions. |
 | backup-state and restore-state | Two projects were copied from a live database with committed WAL changes. The restored broker preserved the policy revisions, daily usage and signed history, cleared old workspace registrations, and started locked. Old sessions stayed revoked after resume. Wrong keys, modified or truncated archives, a newer checkpoint and existing targets were rejected. |
 | npm run test:host | Both tests passed. The Mac launcher handled first use and restart. CLI and MCP requests shared one quota across five MCP protocol versions. |

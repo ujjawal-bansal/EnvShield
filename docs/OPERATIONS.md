@@ -167,6 +167,31 @@ mkdir -p -m 700 "$HOME/envshield-backups" "$HOME/envshield-checkpoints"
 
 The SQLite backup includes committed changes in the write-ahead log. A continuously busy writer can delay the copy. For a final cutover, pause writes and coordinate separate application database backups. The snapshot is limited to 64 MiB before encryption because this implementation processes the whole image in memory. Use a private POSIX filesystem supporting hard links. The command refuses to replace an existing file or publish inside the database or key directory.
 
+### Compare a backup with the current broker
+
+Use `check-recovery` after taking an encrypted state backup. Run it from a trusted account with an explicit source home. For a coordinated check, pause writes, publish the latest [custodian checkpoint](#separate-account-retention) and keep writes paused through the comparison.
+
+```sh
+./bin/envshield.mjs check-recovery "$archive" \
+  --home "$source_home" --recovery-key "$recovery_key" \
+  --checkpoint-log "$log" --retained-dir "$retained"
+```
+
+Set the variables to the existing archive, source directory, private recovery key file, automatic log and custodian directory. For Keychain recovery, use `--recovery-keychain NAME` in place of `--recovery-key FILE`. Supply a single checkpoint source. Leave `ENVSHIELD_CHECKPOINT` unset when using the automatic log.
+
+The command authenticates the archive and checks the temporary database, including disabled credentials. It compares the schema and all nine tables against a single read-only snapshot of the source. This catches differences even if a project was initialized without advancing the event counter. It then locks the temporary copy, checks session revocation and workspace removal, verifies the resulting audit history and deletes that copy. The source stays in its original state. Only a point-in-time match is established. Independent application databases, offline key availability and storage durability need their own checks.
+
+| Result | Meaning |
+|---|---|
+| Exit 0 with `scope: separate-account` | The signed log and separately retained event are current and the rehearsal passed. |
+| Exit 0 with `scope: local-only` | An explicit `--local-only` rehearsal passed without a separate custodian. The command refuses this flag when a retained directory is configured. |
+| `retained_checkpoint_required` or `retained_checkpoint_behind` | No custodian directory was specified or publication is behind. Verify the trusted source and resume the transfer job. |
+| `checkpoint_log_behind`, `checkpoint_history_mismatch` or `recovery_state_mismatch` | Preserve existing evidence and compare the source, log and backup timeline before retrying. Normal writes after the snapshot may explain a mismatch. |
+
+Use `--out FILE` for a new owner-only JSON report with the timestamp, scope, event counters and rehearsal results. The report excludes paths, identities, keys and project contents. A nonzero exit must fail any automated check. Keep the report with the exact commit and backup inventory under operator control. This report records a local observation and cannot establish external approval.
+
+For a local rehearsal, omit `--retained-dir` and add `--local-only`. If the source is unavailable or the goal is to recover historical data, use the restore procedure below. `check-recovery` never applies a restore.
+
 ### Rehearse and restore
 
 Use the matching original key or a separately protected recovery copy. The file-mode example below assumes the original key is still accessible as an owner-only 32-byte file in an owner-only directory. [Keychain recovery](#recover-with-a-keychain-entry) uses an alias instead. A verification run uses temporary storage and leaves the destination untouched.
