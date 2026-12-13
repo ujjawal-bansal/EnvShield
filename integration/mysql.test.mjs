@@ -11,6 +11,7 @@ import { makeServer, writeGrant } from "../src/server.mjs";
 import { agentCall } from "../src/client.mjs";
 import { inspect, protect } from "../src/protect.mjs";
 import { token } from "../src/common.mjs";
+import { createEnvShieldClient } from "envshield-local";
 
 // Never start or connect to an installed service. Use a short private socket
 // path so this also fits the macOS Unix socket limit.
@@ -74,6 +75,7 @@ test("read only the QueueLite aggregate over a disposable MySQL socket", async t
   server.listen(0, "127.0.0.1");
   await once(server, "listening");
   const port = server.address().port;
+  const client = createEnvShieldClient({ sessionFile: grant.file, port });
   const { bearer } = JSON.parse(fs.readFileSync(grant.file));
   const call = (args = {}) => agentCall(port, bearer, { tool: "mysql_queue_summary", args });
   await assert.rejects(call({ sql: "unused" }), /invalid_arguments/);
@@ -82,7 +84,8 @@ test("read only the QueueLite aggregate over a disposable MySQL socket", async t
     ('fixture-one', 'waiting', UTC_TIMESTAMP() - INTERVAL 10 MINUTE),
     ('fixture-two', 'waiting', UTC_TIMESTAMP() - INTERVAL 20 MINUTE),
     ('fixture-three', 'served', UTC_TIMESTAMP() - INTERVAL 90 MINUTE)`);
-  assert.deepEqual(await call(), { waitingCount: 2, averageWaitMinutes: 15 });
+  assert.deepEqual(await client.queueSummary(), { waitingCount: 2, averageWaitMinutes: 15 });
+  assert.equal((await client.sessionStatus()).remaining.session, 0);
   await assert.rejects(call(), /session_quota/);
   store.revoke(grant.session);
   await assert.rejects(call(), /session_revoked/);

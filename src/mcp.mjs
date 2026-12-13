@@ -7,7 +7,7 @@ import { matchesOutput, outputSchemas } from "./mcp-results.mjs";
 const legacy = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
 const modern = "2026-07-28";
 const supported = [modern, ...legacy];
-const serverInfo = { name: "envshield", version: "0.2.0" };
+const serverInfo = { name: "envshield", version: "0.3.0" };
 const capabilities = { tools: {} };
 const versionKey = "io.modelcontextprotocol/protocolVersion";
 const capabilitiesKey = "io.modelcontextprotocol/clientCapabilities";

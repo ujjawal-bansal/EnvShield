@@ -1,11 +1,17 @@
 {
   "name": "envshield-local",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
   "license": "MIT",
+  "exports": {
+    ".": {
+      "types": "./src/sdk.d.ts",
+      "import": "./src/sdk.mjs"
+    }
+  },
   "files": [
-    "bin/*.mjs", "src/*.mjs", "src/001.sql", "web/app.js", "web/style.css", "web/index.html",
+    "bin/*.mjs", "src/*.mjs", "src/sdk.d.ts", "src/001.sql", "web/app.js", "web/style.css", "web/index.html",
     "scripts/apple-demo.mjs", "scripts/build-keychain.mjs", "native/keychain.m", "examples/AppleDemo.swift",
     "examples/task.wasm", "Verify-Apple.command", "docs/*.md", "SECURITY.md"
   ],

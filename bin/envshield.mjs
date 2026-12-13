@@ -40,7 +40,7 @@ import { writeCheckpoint, checkCheckpoint, signedCheckpoint } from "../src/check
 import { upgradeCopy } from "../src/upgrade.mjs";
 import { backupState, restoreState } from "../src/state-backup.mjs";
 
-const help = `EnvShield 0.2 • local credential broker
+const help = `EnvShield 0.3 • local credential broker
 Usage: envshield COMMAND [argument] [options]
 
 Quick start
@@ -91,6 +91,7 @@ Authorization
 Agent integrations
   request TOOL --session FILE [--args '{}']    Call the running broker over loopback
   mcp --session FILE           Serve MCP over stdio, forwards to the running broker
+  mcp-config --session FILE    Print a client configuration for an issued session
   run [GUEST.wasm] --session FILE              Trusted launch of an isolated guest
   container IMAGE --session FILE [--runtime podman|docker]   Trusted offline image launch
 
@@ -163,6 +164,15 @@ async function main() {
   ensure(slug(p), "invalid_project");
   const port = Number(o.port ?? 4317);
   ensure(integer(port, cmd === "dashboard" ? 0 : 1, 65535), "invalid_port");
+  if (cmd === "mcp-config") {
+    ensure(o.session, "session_file_required");
+    const session = path.resolve(o.session);
+    loadSession(session);
+    return emit({ mcpServers: { envshield: {
+      command: process.execPath,
+      args: [fileURLToPath(import.meta.url), "mcp", "--session", session, "--port", String(port)],
+    } } }, o.out);
+  }
   if (cmd === "mcp" || cmd === "request") {
     const bearer = loadSession(o.session);
     const call = (r) => agentCall(port, bearer, r);

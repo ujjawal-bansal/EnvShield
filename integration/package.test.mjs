@@ -21,7 +21,7 @@ test("an offline tarball supports init, preview, import and review in another pr
     "--pack-destination", root, "--json"], { ...opts, cwd: source }));
   const files = pack.files.map(f => f.path);
   assert(!files.some(f => /(^|\/)\.env|\.(key|node|db|vault|session|ticket|tgz)$|^build\//.test(f)));
-  for (const f of ["src/001.sql", "web/app.js", "native/keychain.m", "examples/task.wasm"])
+  for (const f of ["src/001.sql", "web/app.js", "native/keychain.m", "examples/task.wasm", "src/sdk.d.ts"])
     assert(files.includes(f), f);
   fs.writeFileSync(path.join(cwd, "package.json"), '{"name":"queuelite","private":true}');
   execFileSync("npm", ["install", "--offline", "--ignore-scripts", "--no-fund",
@@ -41,4 +41,17 @@ test("an offline tarball supports init, preview, import and review in another pr
   for (const f of preview.outputs)
     assert(!fs.readFileSync(path.join(cwd, f), "utf8").includes("dummy-install-fixture"));
   assert.throws(() => cli("grant", "--project", "queuelite"));
+  cli("approve", "envshield.json", "--project", "queuelite", "--revision", "0");
+  const grant = cli("grant", "--project", "queuelite", "--cap", "1");
+  const config = cli("mcp-config", "--session", grant.file, "--port", "4318");
+  const mcp = config.mcpServers.envshield;
+  assert(path.isAbsolute(mcp.command) && path.isAbsolute(mcp.args[0]));
+  assert.deepEqual(mcp.args.slice(1), ["mcp", "--session", grant.file, "--port", "4318"]);
+  assert(!JSON.stringify(config).includes(JSON.parse(fs.readFileSync(grant.file)).bearer));
+  const sample = 'import { createEnvShieldClient } from "envshield-local";' +
+    'const client = createEnvShieldClient(); console.log(typeof client.queueSummary);';
+  const output = execFileSync(process.execPath, ["--input-type=module", "-e", sample], {
+    ...opts, env: { ...env, ENVSHIELD_SESSION_FILE: grant.file },
+  });
+  assert.equal(output.trim(), "function");
 });
