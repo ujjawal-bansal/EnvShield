@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Added an offline release rehearsal, source archive and package checksums for reviewers. The installed CLI now includes its Git hook.
+- Added an interactive Test Mode check for one existing Razorpay payment and a checkpoint monitor that fails when separate retention is absent or behind.
+
 - Added a local npm distribution, a backend client with TypeScript declarations, current-directory setup and MCP configuration generation.
 - Added a read-only MySQL queue summary and Razorpay payment status lookup. The dashboard can narrow a grant to one operation. Dashboard grants now default to at most five minutes and two requests.
 - Init uses the folder name for an explicit directory or a project with package.json or .env. Pass --project demo to keep the earlier name in those folders.

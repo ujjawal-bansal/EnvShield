@@ -117,6 +117,9 @@ jobs:
         run: python3 -I integration/check_audit.py
       - name: Test the dashboard, CLI and MCP over loopback
         run: npm run test:host
+      - name: Rehearse the release from a clean Git snapshot without credentials
+        if: matrix.os == 'ubuntu-24.04' && matrix.node == '26.x'
+        run: npm run release:check
       - name: Check native Keychain custody on the disposable Mac
         if: runner.os == 'macOS'
         run: |

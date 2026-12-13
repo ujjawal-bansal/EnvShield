@@ -2,6 +2,21 @@
 
 **Status on 13 December 2026** — Awaiting an external reviewer. Maintainers ran the checks below on synthetic state. No reviewer has issued an assessment or approved a production deployment.
 
+## Prepare a review copy
+
+Run `npm run release:check` from a trusted, clean Git checkout with Node 24.10 or later, npm and tar. The script archives the current commit into a temporary directory. It removes the private flag only in the staging copy, checks the package file list, installs that exact tarball offline in a fresh project and compares the archive integrity with an offline npm publish dry run. The command uses no npm login and uploads nothing.
+
+Each successful run prints a fresh directory under `build/` containing four files.
+
+| File | Review purpose |
+|---|---|
+| `EnvShield-…-source.tar.gz` | Committed source, tests, CI workflow and threat model under `source/`. No working directory changes or Git history. |
+| `envshield-local-…tgz` | The tested npm install candidate. Its manifest excludes development commands and allows publication. |
+| `review.json` | Commit URL, runtime versions, packaged paths, optional peer dependency and npm integrity. |
+| `SHA256SUMS` | Digests for the other three files. Run `shasum -a 256 -c SHA256SUMS` inside the directory on macOS or `sha256sum -c SHA256SUMS` on Linux. |
+
+Confirm the source commit independently against the intended repository. Anyone able to replace the files can replace their checksum list too. For a Git checkout use the commands below. For the archive, extract the source into a fresh directory, check the commit against `review.json` and run the Node and Python tests from `source/`. Use the [Actions history](https://github.com/ujjawal-bansal/EnvShield/actions/workflows/verify.yml) for the matching commit. Check registry ownership, authorization and review status separately before any distribution decision.
+
 ## What to review
 
 The candidate is a supervised single-host credential broker with a loopback administration UI. Review the source at the exact commit proposed for deployment and the actual host configuration. Record the commit, OS, runtime, key provider, agent boundary, included adapters and checkpoint destination in the review. The [threat model](THREAT-MODEL.md) describes who can read or change each type of data.
