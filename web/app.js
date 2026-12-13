@@ -108,6 +108,25 @@
     `<div class="bar"><svg viewBox="0 0 100 1" preserveAspectRatio="none" aria-label="${esc(used)} of ${esc(total)}"><rect width="${Math.min(100, (100 * used) / Math.max(1, total))}" height="1" fill="var(--teal)"/></svg></div>`;
   const kv = (k, v) =>
     `<div class="pair"><span>${esc(k)}</span><b>${esc(v)}</b></div>`;
+  function connectorPanel(s, title, op, description) {
+    const spec = s.catalog[op];
+    if (!spec) return "";
+    const names = [spec.key, ...(spec.additionalKeys || [])];
+    const bound = names.every(key => s.refs.some(r => r.enabled &&
+      r.reference === "envshield://" + s.project + "/" + key));
+    const approved = Object.entries(s.policy.agents)
+      .filter(([, ops]) => ops.includes(op)).map(([agent]) => agent);
+    return panel(title,
+      '<p class="hint">' + esc(description) + "</p>" + kv("Permission", op) +
+      kv("Approved agents", approved.join(", ") || "None") + pre(names.join("\n")) +
+      go(bound ? "policy" : "vault", bound ? "Review access →" : "Review credentials →"),
+      tag(bound ? "Keys available" : "Keys missing", bound ? "" : "neutral"));
+  }
+  function updateOperations() {
+    const ops = state.policy.agents[$("agent-name").value];
+    $("grant-scope").innerHTML = ops.map(op => `<option>${esc(op)}</option>`).join("") +
+      (ops.length > 1 ? '<option value="*">All approved operations</option>' : "");
+  }
   function applePanel(check) {
     if (!check) return "";
     const states = {
@@ -410,16 +429,21 @@
               ]),
             ),
           );
+        if (admin && !Object.values(s.policy.agents).some(ops => ops.length)) {
+          content += panel("No approved operations", go("policy", "Review access policies →"));
+          break;
+        }
         if (admin)
           content += `<div class="detail">${panel(
             "Issue a task grant",
             `<div class="actions"><label class="field">Approved agent<select id="agent-name">${Object.keys(
               s.policy.agents,
             )
+              .filter(a => s.policy.agents[a].length)
               .map((a) => `<option>${esc(a)}</option>`)
               .join(
                 "",
-              )}</select></label><label class="field">Minutes<input id="minutes" type="number" min="1" max="${l.minutes}" value="${l.minutes}"></label><label class="field">Request cap<input id="cap" type="number" min="1" max="${l.requests}" value="${l.requests}"></label></div>${btn("grant", "Issue session", "primary")}<div id="grant-result"></div>`,
+              )}</select></label><label class="field">Operation<select id="grant-scope"></select></label><label class="field">Minutes<input id="minutes" type="number" min="1" max="${l.minutes}" value="${Math.min(5, l.minutes)}"></label><label class="field">Request cap<input id="cap" type="number" min="1" max="${l.requests}" value="${Math.min(2, l.requests)}"></label></div>${btn("grant", "Issue session", "primary")}<div id="grant-result"></div>`,
           )}</div>`;
         break;
       case "policy":
@@ -458,10 +482,10 @@
         content =
           title(
             "Database gateway",
-            "Synthetic orders are read through one bounded, parameterized query.",
+            "Each operation uses a fixed query. Agents cannot submit SQL.",
           ) +
           panel(
-            "Approved template",
+            "Synthetic orders · SQLite",
             pre("SELECT id, status FROM orders ORDER BY id LIMIT ?") +
               table(
                 ["Operation", "Rows", "Database access", "Deadline"],
@@ -469,6 +493,8 @@
               ) +
               go("policy", "Inspect agent grants →"),
           );
+        content += '<div class="detail">' + connectorPanel(s, "Queue summary · MySQL",
+          "mysql.queue_summary", "Returns the waiting count and average elapsed wait in minutes. The broker needs a private MySQL socket and a read-only view named envshield_waiting.") + "</div>";
         break;
       case "alert":
         content =
@@ -532,6 +558,11 @@
           ) +
           `<div class="sections">${panel("MCP · standard I/O", pre("envshield mcp --session /private/agent.session") + '<p class="hint">Start the broker first. Configure the client with an absolute trusted executable path. A host editor needs its own OS boundary.</p>')}${panel("Isolated local task", pre("envshield run examples/task.wasm \\\n  --session /private/agent.session") + '<p class="hint">The numeric WebAssembly module has no host imports. Its approved operations run in the broker.</p>')}</div>`;
         content += applePanel(s.appleCheck);
+        content += '<div class="detail sections">' +
+          connectorPanel(s, "MySQL", "mysql.queue_summary",
+            "Read two queue metrics from a local view. Key availability does not test the database connection.") +
+          connectorPanel(s, "Razorpay", "razorpay.status",
+            "Look up one payment by ID. Only the status is returned. Keys are checked locally.") + "</div>";
         break;
       case "settings":
         content =
@@ -555,6 +586,7 @@
         break;
     }
     $("main").innerHTML = content;
+    if ($("grant-scope")) updateOperations();
     if (page === "activity") filterRows();
   }
   function filterRows() {
@@ -597,6 +629,7 @@
   });
   document.addEventListener("change", async (e) => {
     try {
+      if (e.target.id === "agent-name") updateOperations();
       if (e.target.id === "ticket") {
         const f = e.target.files[0];
         if (!f) return;
@@ -655,6 +688,8 @@
       }
       if (a === "grant") {
         body.agent = $("agent-name").value;
+        const scope = $("grant-scope").value;
+        body.ops = scope === "*" ? state.policy.agents[body.agent] : [scope];
         body.minutes = Number($("minutes").value);
         body.cap = Number($("cap").value);
       }
@@ -686,7 +721,8 @@
       await refresh(state.project);
       render();
       if (a === "grant")
-        $("grant-result").innerHTML = pre("Session file: " + r.file);
+        $("grant-result").innerHTML = pre("Session file: " + r.file + "\nAllowed: " + body.ops.join(", ")) +
+          '<p class="hint">Keep this session private. Use its path with the backend client or MCP bridge.</p>';
       toast(a === "verify" ? "Verification complete." : "Broker updated.");
     } catch (err) {
       toast(err.message);

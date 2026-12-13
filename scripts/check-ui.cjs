@@ -144,11 +144,19 @@ async function until(f) {
       id(w, "comparison").textContent.includes("changedLimits"),
     );
     go("agents");
+    assert.equal(id(w, "grant-scope").value, "payments.status");
+    id(w, "grant-scope").value = "orders.list";
     act("grant");
     await until(() =>
       id(w, "grant-result")?.textContent.includes("Session file"),
     );
-    assert(store.one("SELECT COUNT(*) n FROM sessions WHERE revoked=0").n > 0);
+    const active = store.one("SELECT ops, cap FROM sessions WHERE revoked=0 ORDER BY rowid DESC LIMIT 1");
+    assert.deepEqual(JSON.parse(active.ops), ["orders.list"]);
+    assert.equal(active.cap, 2);
+    go("code");
+    assert(id(w, "main").textContent.includes("Razorpay"));
+    go("database");
+    assert(id(w, "main").textContent.includes("mysql.queue_summary"));
     go("settings");
     act("lockdown");
     const d = id(w, "dialog");
