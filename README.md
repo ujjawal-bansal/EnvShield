@@ -53,7 +53,9 @@ On a MacBook Air M1, use a native arm64 build of Node. The default demo needs no
 
 The optional GitHub adapter supports two independently approved operations. `github_identity` returns the account type. `github_rate_limit` returns the core REST limit, remaining requests and reset time. Both use the project's encrypted `GITHUB_TOKEN` binding. Existing identity grants cover only the account lookup. [Configure a quota-only agent](docs/INTEGRATIONS.md#github-core-rest-quota)
 
-MCP clients discover only the tools in their current grant and four session helpers. The [compatibility table](docs/INTEGRATIONS.md#mcp-compatibility) covers five stdio revisions, including per-request discovery and structured results. On a compatible Mac, [try the optional Swift client](docs/INTEGRATIONS.md#apple-foundation-models-on-mac) with `npm run test:swift` for fixed inputs or `npm run demo:apple` for on-device tool selection. Both commands use a fresh synthetic store.
+MCP clients discover only the tools in their current grant and four session helpers. The [compatibility table](docs/INTEGRATIONS.md#mcp-compatibility) covers five stdio revisions, including per-request discovery and structured results.
+
+On a compatible Mac, [try the optional Swift client](docs/INTEGRATIONS.md#apple-foundation-models-on-mac) with `npm run test:swift` for fixed inputs or `./Verify-Apple.command` from the project root for a live check. Both use a fresh synthetic store. In a [verified local run](docs/VALIDATION.md#apple-foundation-models), Apple’s on-device model selected the payment and order tools. **Integrations → Apple Foundation Models** shows the latest live result on your Mac.
 
 ## Why EnvShield exists
 

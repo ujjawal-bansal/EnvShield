@@ -2,7 +2,7 @@
 
 ## Continuous integration
 
-Each push to `main` and each pull request targeting `main` runs the regression suite and native broker tests. Pushes to `main` also exercise the GitHub quota operation against the live API. [All six jobs passed on 13 December 2026](https://github.com/ujjawal-bansal/EnvShield/actions/runs/49068705233) at commit `1c54dca`.
+Each push to `main` and each pull request targeting `main` runs the regression suite and native broker tests. Pushes to `main` also exercise the GitHub quota operation against the live API. [All six jobs passed on 13 December 2026](https://github.com/ujjawal-bansal/EnvShield/actions/runs/49070511446) at commit `55602c7`.
 
 | Environment | Observed result |
 |---|---|
@@ -39,7 +39,18 @@ An interactive Codex session exchanged JSON-RPC messages with the CLI over stdio
 
 Payment 1 returned `paid`. The first two orders returned `paid` and `pending`. A third lookup returned `session_quota`. After revocation, discovery returned `-32001` and the status call returned `session_revoked`. The audit chain verified. This exercise used the CLI directly. It did not configure an editor.
 
-The Swift client compiled and `npm run test:swift` passed on Apple silicon with fixed inputs. Both MCP result formats matched and the revoked grant was refused. On macOS 27.2.1 the system reported the on-device model available, but generation failed with Apple Model Manager error 1008. A separate simple prompt without the broker produced the same error. The [interactive launcher](INTEGRATIONS.md#apple-foundation-models-on-mac) requires actual tool selection and has no fallback. A successful live model run remains unverified.
+### Apple Foundation Models
+
+On 13 December 2026, the [interactive launcher](INTEGRATIONS.md#apple-foundation-models-on-mac) passed in a local Terminal session on Apple silicon running macOS 27.2.1. The on-device model selected both tools against a disposable synthetic store. The broker checked the actual requests and responses.
+
+| Model-selected call | Verified result |
+|---|---|
+| `payment_status` with `id=1` | Payment 1 was paid. |
+| `list_orders` with `limit=2` | Order 1 was paid and order 2 was pending. |
+
+The two requests exhausted the grant. The broker refused access after revocation and verified the audit history. The local check record and the authenticated dashboard both reported `passed` for this build. This documents one successful run on this Mac. Earlier automated runs reported Apple Model Manager error 1008 during generation.
+
+The separate `npm run test:swift` check also passed locally and in [macOS CI](https://github.com/ujjawal-bansal/EnvShield/actions/runs/49070511446/job/150942744527). It supplies fixed arguments, checks both MCP result formats and leaves the live result unchanged.
 
 ## Earlier release checks
 
