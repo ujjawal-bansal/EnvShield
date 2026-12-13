@@ -41,6 +41,7 @@ test("separate custody detects rollback of both broker files and survives recove
   assert.deepEqual(JSON.parse(keep(first)), { event: 2, added: true });
   assert.deepEqual(JSON.parse(keep(first)), { event: 2, added: false });
   assert.equal(inspect().retainedThroughEvent, 2);
+  assert.deepEqual(JSON.parse(cli(["check-retention"])), inspect());
   script(broker, `
     const file = "/drill/retained/2.json";
     assert.throws(() => fs.writeFileSync(file, "no"), {code:"EACCES"});
@@ -64,6 +65,7 @@ test("separate custody detects rollback of both broker files and survives recove
   assert.equal(JSON.parse(rehearse(archive)).scope, "separate-account");
   cli(["lockdown"]);
   assert.deepEqual(inspect(), { throughEvent: 3, currentEvent: 3, retainedThroughEvent: 2 });
+  cli(["check-retention"], /retained_checkpoint_behind/);
   assert.equal(JSON.parse(cli(["backup-state", fresh])).retainedThroughEvent, 2);
   rehearse(fresh, /retained_checkpoint_behind/);
   const second = cli(["export-checkpoint"]);
@@ -71,6 +73,13 @@ test("separate custody detects rollback of both broker files and survives recove
   keep(first, /retained_checkpoint_regressed/);
   keep(second.replace(/"tag":"./, (s) => s.slice(0, -1) + (s.endsWith("0") ? "1" : "0")), /retained_event_conflict/);
   assert.equal(JSON.parse(cli(["snapshot"])).checkpointLog.retainedThroughEvent, 3);
+  assert.deepEqual(JSON.parse(cli(["check-retention"])), inspect());
+  script(broker, 'fs.copyFileSync("/drill/broker/old.jsonl", "/drill/broker/local.jsonl")');
+  cli(["check-retention"], /checkpoint_log_behind/);
+  script(broker, `
+    assert.deepEqual(fs.readFileSync("/drill/broker/local.jsonl"), fs.readFileSync("/drill/broker/old.jsonl"));
+  `);
+  assert.equal(inspect().throughEvent, 3);
   const report = JSON.parse(rehearse(fresh));
   assert.equal(report.retainedThroughEvent, 3);
   assert(report.brokerDataMatched && report.rehearsalLocked &&
@@ -81,12 +90,14 @@ test("separate custody detects rollback of both broker files and survives recove
 
   script(custodian, 'fs.chmodSync("/drill/retained/3.json",0o640)');
   cli(["doctor"], /unsafe_retained_checkpoint/);
+  cli(["check-retention"], /unsafe_retained_checkpoint/);
   script(custodian, 'fs.chmodSync("/drill/retained/3.json",0o440)');
   script(broker, `
     fs.copyFileSync("/drill/broker/old.db", "/drill/broker/state/state.db");
     fs.copyFileSync("/drill/broker/old.jsonl", "/drill/broker/local.jsonl");
   `);
   cli(["dashboard", "--port", "0"], /checkpoint_history_mismatch/);
+  cli(["check-retention"], /checkpoint_history_mismatch/);
   rehearse(archive, /checkpoint_history_mismatch/);
   cli(["restore-state", archive, "--recovery-key", key, "--apply", "--home", base + "/stale"],
     /checkpoint_history_mismatch/);

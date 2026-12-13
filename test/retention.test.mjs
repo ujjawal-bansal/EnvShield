@@ -75,6 +75,29 @@ test("a private folder under the broker account cannot count as separate custody
   assert.deepEqual(fs.readFileSync(checkpointLog), before);
 });
 
+test("retention monitoring fails without a custodian and leaves a lagging log untouched", t => {
+  const { store, home, base } = setup(t);
+  const log = path.join(base, "local.jsonl");
+  const cli = fileURLToPath(new URL("../bin/envshield.mjs", import.meta.url));
+  initCheckpointLog(store, log);
+  const before = fs.readFileSync(log);
+  store.lock(true);
+  for (const [args, reason] of [
+    [[], /checkpoint_log_required/],
+    [["--checkpoint-log", log], /retained_checkpoint_required/],
+    [["--checkpoint-log", log, "--retained-dir", fs.realpathSync(base)], /separate_custodian_required/],
+    [["--local-only"], /unexpected_local_only/],
+    [["--apply"], /invalid_retention_check/],
+  ]) {
+    const result = spawnSync(process.execPath, [cli, "check-retention", ...args],
+      { env: { ENVSHIELD_HOME: home }, timeout: 5000 });
+    assert.equal(result.status, 1);
+    assert.match(result.stderr.toString(), reason);
+    assert.equal(result.stdout.length, 0);
+    assert.deepEqual(fs.readFileSync(log), before);
+  }
+});
+
 test("the custodian pipe emits only the signed checkpoint from an existing store", (t) => {
   const { store, home, file, base } = setup(t);
   const log = path.join(base, "local.jsonl");

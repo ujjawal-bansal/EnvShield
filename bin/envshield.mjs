@@ -35,7 +35,7 @@ import {
 import { demo } from "../src/demo.mjs";
 import { seedOrders } from "../src/gateway.mjs";
 
-import { initCheckpointLog } from "../src/checkpoint-log.mjs";
+import { CheckpointLog, initCheckpointLog } from "../src/checkpoint-log.mjs";
 import { writeCheckpoint, checkCheckpoint, signedCheckpoint } from "../src/checkpoint.mjs";
 import { upgradeCopy } from "../src/upgrade.mjs";
 import { backupState, restoreState } from "../src/state-backup.mjs";
@@ -60,6 +60,7 @@ Projects & vault
   delete NAME --confirm        Delete a stored reference
   checkpoint FILE              Write a signed audit checkpoint to separate storage
   export-checkpoint            Pipe one signed record to a trusted custodian
+  check-retention              Require current local and separately retained checkpoints
   check-checkpoint FILE        Validate the recorded audit prefix
   init-checkpoint-log FILE     Start a new automatic checkpoint log for an existing store
   backup FILE                  New, encrypted project backup
@@ -207,6 +208,26 @@ async function main() {
   ensure(checkpoint !== "", "checkpoint_path_required");
   ensure(checkpointLog !== "", "checkpoint_log_path_required");
   ensure(!(checkpoint && checkpointLog), "conflicting_checkpoint_sources");
+  if (cmd === "check-retention") {
+    ensure(pos.length === 1 && Object.keys(o).every(k =>
+      ["home", "key-file", "keychain", "checkpoint-log", "retained-dir"].includes(k)),
+      "invalid_retention_check");
+    ensure(checkpointLog, "checkpoint_log_required");
+    ensure(retainedDir, "retained_checkpoint_required");
+    ensure(fs.statSync(path.join(home, "state.db")).size > 0, "existing_store_required");
+    // A monitoring pass must never catch a lagging log up by opening a writer.
+    const source = new Store(home, { keyFile, keychain });
+    try {
+      const log = new CheckpointLog(source, checkpointLog, retainedDir);
+      const progress = source.transaction(() => {
+        ensure(source.verifyAudit(), "audit_integrity_failed");
+        return log.sync(false);
+      });
+      ensure(progress.throughEvent === progress.currentEvent, "checkpoint_log_behind");
+      ensure(progress.retainedThroughEvent === progress.currentEvent, "retained_checkpoint_behind");
+      return emit(progress);
+    } finally { source.close(); }
+  }
   if (cmd === "check-recovery") {
     ensure(arg && pos.length === 2 && Object.keys(o).every((k) => [
       "home", "recovery-key", "recovery-keychain", "checkpoint-log", "retained-dir",

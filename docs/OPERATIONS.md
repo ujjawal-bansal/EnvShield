@@ -128,10 +128,12 @@ retained=/srv/envshield-retained/demo
 
 ```bash
 "${broker[@]}" export-checkpoint "${config[@]}" --retained-dir "$retained" | "${receiver[@]}" "$retained"
-"${broker[@]}" doctor "${config[@]}" --retained-dir "$retained"
+"${broker[@]}" check-retention "${config[@]}" --retained-dir "$retained"
 ```
 
-The pipe carries only the store identifier, event number, signature, format version and tag. Keep these records private. The receiver validates the format, checks the store against the previous entry and rejects decreasing event numbers or conflicting duplicates. It publishes complete files with mode `0440`. Repeating an identical transfer is harmless. Only the broker can authenticate the HMAC. Verify the first capture out of band against a known good source and monitor every transfer and the following `doctor` result.
+The pipe carries only the store identifier, event number, signature, format version and tag. Keep these records private. The receiver validates the format, checks the store against the previous entry and rejects decreasing event numbers or conflicting duplicates. It publishes complete files with mode `0440`. Repeating an identical transfer is harmless. Only the broker can authenticate the HMAC. Verify the first capture out of band against a known good source.
+
+Monitor the exit code of `check-retention` after a transfer and before a deployment. Run it as the broker account. It checks the audit and both checkpoint positions without publishing a checkpoint. Success prints only the three event numbers. Missing custody, unsafe permissions, a history mismatch or either log falling behind returns a nonzero exit code. If a new event arrived during transfer, repeat the capture or pause writes for an exact comparison. Investigate integrity and access errors before retrying. A successful point-in-time check cannot establish backup durability or administrative independence.
 
 Check `checkpointLog.retainedThroughEvent` alongside `throughEvent` and `currentEvent`. **Current locally** means no custodian directory was supplied. **Retention behind** means the local audit has advanced beyond the retained checkpoint. A lagging but valid prefix allows work to continue. Events after that prefix rely on the local log until the next transfer. A missing, unsafe or mismatched configured directory prevents startup and new grants. A running broker can still commit emergency lockdown and revocation locally.
 
