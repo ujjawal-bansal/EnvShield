@@ -17,17 +17,30 @@ test("an offline tarball supports init, preview, import and review in another pr
     ENVSHIELD_HOME: path.join(root, "broker"),
   };
   const opts = { cwd, env, encoding: "utf8", timeout: 30000, stdio: "pipe" };
-  const [pack] = JSON.parse(execFileSync("npm", ["pack", "--offline", "--ignore-scripts",
-    "--pack-destination", root, "--json"], { ...opts, cwd: source }));
-  const files = pack.files.map(f => f.path);
+  let archive = process.env.ENVSHIELD_TEST_TARBALL;
+  if (!archive) {
+    const [pack] = JSON.parse(execFileSync("npm", ["pack", "--offline", "--ignore-scripts",
+      "--pack-destination", root, "--json"], { ...opts, cwd: source }));
+    archive = path.join(root, pack.filename);
+  }
+  assert(path.isAbsolute(archive));
+  const files = execFileSync("tar", ["-tzf", archive], opts).trim().split("\n")
+    .map(name => name.replace(/^package\//, ""));
   assert(!files.some(f => /(^|\/)\.env|\.(key|node|db|vault|session|ticket|tgz)$|^build\//.test(f)));
-  for (const f of ["src/001.sql", "web/app.js", "native/keychain.m", "examples/task.wasm", "src/sdk.d.ts"])
+  for (const f of ["src/001.sql", "web/app.js", "native/keychain.m", "examples/task.wasm", "src/sdk.d.ts",
+    "scripts/pre-commit", "scripts/verify-razorpay.mjs"])
     assert(files.includes(f), f);
   fs.writeFileSync(path.join(cwd, "package.json"), '{"name":"queuelite","private":true}');
   execFileSync("npm", ["install", "--offline", "--ignore-scripts", "--no-fund",
-    "--no-audit", path.join(root, pack.filename)], opts);
+    "--no-audit", archive], opts);
   const cli = (...args) => JSON.parse(execFileSync("npx",
     ["--offline", "--no-install", "envshield", ...args], opts));
+  const hook = path.join(cwd, ".git", "hooks", "pre-commit");
+  fs.mkdirSync(path.dirname(hook), { recursive: true });
+  assert.deepEqual(cli("hook", cwd, "--apply"), { installed: true });
+  assert.equal(fs.readFileSync(hook, "utf8"), fs.readFileSync(path.join(source, "scripts/pre-commit"), "utf8"));
+  fs.accessSync(hook, fs.constants.X_OK);
+  assert.throws(() => cli("hook", cwd, "--apply"));
   const dotenv = path.join(cwd, ".env");
   const contents = "GITHUB_TOKEN=dummy-install-fixture\n";
   fs.writeFileSync(dotenv, contents, { mode: 0o600 });

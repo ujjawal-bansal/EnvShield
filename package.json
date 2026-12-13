@@ -2,6 +2,11 @@
   "name": "envshield-local",
   "version": "0.3.0",
   "private": true,
+  "description": "Local credential broker for scoped AI tools and backend tasks, with an MCP bridge and an audit log.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ujjawal-bansal/EnvShield.git"
+  },
   "type": "module",
   "license": "MIT",
   "exports": {
@@ -13,7 +18,7 @@
   "files": [
     "bin/*.mjs", "src/*.mjs", "src/sdk.d.ts", "src/001.sql", "web/app.js", "web/style.css", "web/index.html",
     "scripts/apple-demo.mjs", "scripts/build-keychain.mjs", "scripts/verify-razorpay.mjs", "native/keychain.m", "examples/AppleDemo.swift",
-    "examples/task.wasm", "Verify-Apple.command", "docs/*.md", "SECURITY.md"
+    "scripts/pre-commit", "examples/task.wasm", "Verify-Apple.command", "docs/*.md", "docs/adr/*.md", "SECURITY.md"
   ],
   "engines": {
     "node": ">=24.10.0"
