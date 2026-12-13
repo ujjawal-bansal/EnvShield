@@ -51,9 +51,9 @@ Quick start
 
 Projects & vault
   upgrade-copy V1_STATE --home NEW_STATE   Create a verified, separate v2 store
-  init                         Create an empty, default-deny project
+  init [DIRECTORY]             Create a default-deny project named for this folder
   keychain-enroll NAME --input FILE   Add a 32-byte master key to macOS Keychain once
-  scan | protect DIRECTORY     Preview migration. Append --apply to commit a protect
+  scan | protect [DIRECTORY]   Preview this folder. Use protect --apply to import
   list                         Show reference metadata
   add | rotate NAME            Read secret from private --input FILE (no terminal echo)
   disable | enable NAME        Switch reference use
@@ -99,7 +99,9 @@ Recovery: use --recovery-keychain NAME instead of --recovery-key FILE on macOS.
 Use --checkpoint-log FILE or ENVSHIELD_CHECKPOINT_LOG on every broker start.
 Add --retained-dir DIR or ENVSHIELD_RETAINED_DIR for custodian checkpoints.
 Common options: --home PRIVATE_DIR, --project NAME, --port 4317, --dry-run, --help
-Default project: demo. Default state: ~/.envshield. Default agent: developer-agent.
+scan and protect use the folder name. init uses it for an explicit directory,
+package.json or .env project. Other commands and empty-folder init default to demo.
+Override with --project NAME. Default state: ~/.envshield. Default agent: developer-agent.
 --out FILE creates a new file. Existing output files are preserved.`;
 const opts = {};
 for (const k of [
@@ -149,11 +151,15 @@ async function main() {
       process.env.ENVSHIELD_HOME ??
       path.join(os.homedir(), ".envshield"),
   );
-  const p =
-    o.project ??
-    (["scan", "protect"].includes(cmd) && arg
-      ? path.basename(path.resolve(arg)).toLowerCase()
-      : "demo");
+  const folderCommand = ["init", "scan", "protect"].includes(cmd);
+  if (folderCommand) ensure(pos.length <= 2, "expected_one_directory");
+  const directory = folderCommand ? fs.realpathSync(arg ?? ".") : undefined;
+  if (directory) ensure(fs.statSync(directory).isDirectory(), "project_directory_required");
+  const useFolder = directory && (cmd !== "init" || arg ||
+    ["package.json", ".env"].some(name => fs.existsSync(path.join(directory, name))));
+  const p = o.project ?? (useFolder
+    ? path.basename(directory).toLowerCase().replace(/[^a-z0-9-]+/g, "-")
+    : "demo");
   ensure(slug(p), "invalid_project");
   const port = Number(o.port ?? 4317);
   ensure(integer(port, cmd === "dashboard" ? 0 : 1, 65535), "invalid_port");
@@ -274,8 +280,7 @@ async function main() {
     return emit(await upgradeCopy(arg, home));
   }
   if (["protect", "scan"].includes(cmd)) {
-    ensure(arg, "project_directory_required");
-    const scan = inspect(arg, p);
+    const scan = inspect(directory, p);
     if (!o.apply || o["dry-run"] || cmd === "scan")
       return emit(scan.preview, o.out);
     const rel = path.relative(scan.root, home);

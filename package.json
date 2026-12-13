@@ -4,6 +4,11 @@
   "private": true,
   "type": "module",
   "license": "MIT",
+  "files": [
+    "bin/*.mjs", "src/*.mjs", "src/001.sql", "web/app.js", "web/style.css", "web/index.html",
+    "scripts/apple-demo.mjs", "scripts/build-keychain.mjs", "native/keychain.m", "examples/AppleDemo.swift",
+    "examples/task.wasm", "Verify-Apple.command", "docs/*.md", "SECURITY.md"
+  ],
   "engines": {
     "node": ">=24.10.0"
   },
@@ -20,7 +25,7 @@
     "verify": "node bin/envshield.mjs verify",
     "bench": "node scripts/bench.mjs",
     "test:mcp-clients": "node --test integration/mcp-sdk.test.mjs",
-    "test:host": "node --test integration/host.test.mjs",
+    "test:host": "node --test integration/host.test.mjs integration/package.test.mjs",
     "test:container": "node --test integration/container.test.mjs"
   }
 }
