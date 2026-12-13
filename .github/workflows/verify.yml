@@ -27,11 +27,16 @@ jobs:
         with:
           node-version: '26.x'
           package-manager-cache: false
+      - name: Install the locked optional driver without lifecycle scripts
+        run: |
+          npm ci --prefix integration/mysql-driver --ignore-scripts --no-audit --no-fund
+          ln -s "$PWD/integration/mysql-driver/node_modules" node_modules
       - name: Check the aggregate and view-only access on a private socket
         run: |
           mysqld --no-defaults --version
-          npm install --ignore-scripts --no-save --no-package-lock --no-audit --no-fund mysql2@3.26.6
           npm run test:mysql
+      - name: Check the locked MySQL dependency tree for known advisories
+        run: npm audit --prefix integration/mysql-driver --ignore-scripts --audit-level=high
 
   retention:
     name: Checkpoint custody across two Linux accounts

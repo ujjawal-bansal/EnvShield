@@ -32,6 +32,8 @@ try {
   execFileSync("tar", ["-xzf", "-"], { ...opts, input: snapshot });
   const pkgFile = path.join(source, "package.json");
   const pkg = JSON.parse(fs.readFileSync(pkgFile));
+  const driverLock = fs.readFileSync(path.join(source, "integration/mysql-driver/package-lock.json"));
+  assert.equal(JSON.parse(driverLock).packages["node_modules/mysql2"].version, pkg.peerDependencies.mysql2);
   assert.equal(pkg.private, true);
   assert.equal(pkg.name, "envshield-local");
   assert.match(pkg.version, /^\d+\.\d+\.\d+$/);
@@ -71,6 +73,7 @@ try {
     node: process.version, npm: execFileSync("npm", ["--version"], opts).trim(),
     name: pkg.name, version: pkg.version, files: [...allowed].sort(),
     peerDependencies: pkg.peerDependencies, peerDependenciesMeta: pkg.peerDependenciesMeta,
+    mysqlIntegrationLockSha256: sha256(driverLock),
     integrity: digest, offlineInstall: "passed", publishDryRun: "passed",
     registryPublication: "not performed", independentReview: "pending",
   };

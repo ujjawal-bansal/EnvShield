@@ -34,6 +34,17 @@ python3 -I integration/check_audit.py
 
 The [Python check](../integration/check_audit.py) builds a fresh store through the CLI. It independently derives the audit key and recomputes the key binding, policy tag, audit chain, authenticated tail and both checkpoint formats. It checks revocation and looks for the fixture key and bearer in the database and checkpoint outputs. It cannot establish that a published log was retained by a different administrator. The same development team wrote both implementations.
 
+### Optional MySQL dependency review
+
+The integration runner installs the driver from [its own lockfile](../integration/mysql-driver/package-lock.json). The review manifest records the SHA-256 digest of this lockfile. Reproduce the dependency inventory from a clean source copy with the following commands. The audit contacts the npm registry. A consuming application should check its own lockfile because its resolved dependency versions can differ.
+
+```sh
+cd integration/mysql-driver
+npm ci --ignore-scripts --no-audit --no-fund
+npm audit --ignore-scripts --audit-level=high
+npm sbom --package-lock-only --sbom-format cyclonedx > mysql-driver.cdx.json
+```
+
 ## Review questions and evidence
 
 | Question | Starting points | Evidence requested |
