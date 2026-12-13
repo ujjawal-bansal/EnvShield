@@ -15,7 +15,7 @@ In a test app with package.json, `npx --no-install envshield init` creates a pro
 | Operation | Returned data | Verified scope |
 |---|---|---|
 | `mysql.queue_summary` | Waiting count and average elapsed minutes | Private MySQL view on [Ubuntu](https://github.com/ujjawal-bansal/EnvShield/actions/runs/49072498764/job/150949061975) and [macOS arm64](docs/VALIDATION.md#local-checks-on-1213-december-2026) |
-| `razorpay.status` | Status of one payment by ID | Synthetic HTTPS fixture. Merchant validation remains open. |
+| `razorpay.status` | Status of one payment by ID | Synthetic HTTPS fixture passed. [Test Mode merchant check](docs/QUICKSTART.md#razorpay-payment-status) available, merchant validation pending. |
 
 ## Launch the dashboard from source
 

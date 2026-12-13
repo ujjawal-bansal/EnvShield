@@ -50,6 +50,10 @@ Percent-encode reserved password characters. The format accepts a simple usernam
 
 ### Razorpay payment status
 
+To check one existing **Test Mode** payment from a trusted checkout, run `npm run verify:razorpay` in an interactive terminal. Enter the test key ID, test secret and payment ID at the hidden prompts, one at a time. Keep these out of command arguments, screenshots, logs and chat. The check rejects live keys and piped input. It performs a single status read through a disposable broker, checks the exhausted quota, revokes the grant and verifies the audit chain. It prints no payment details and removes the temporary store on exit during normal operation. Use a trusted host and private temporary storage. A crash can leave files behind.
+
+This check is optional. Automated tests use synthetic inputs and cannot verify a merchant account.
+
 For a merchant sandbox use the paired key ID and secret in the trusted input. The following strings are placeholders.
 
 ```dotenv
