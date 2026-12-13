@@ -175,7 +175,8 @@ test("modern calls need no discovery and leave an older initialized connection u
 });
 
 test("all tools publish closed results and discard unexpected nested output", async () => {
-  const operations = ["payments.status", "orders.list", "github.identity", "github.rate_limit", "razorpay.status"];
+  const operations = ["payments.status", "orders.list", "github.identity", "github.rate_limit",
+    "razorpay.status", "mysql.queue_summary"];
   const [catalog, identity, quota, extra, wrongType] = await exchange((request) => {
     switch (request.tool) {
       case "session_status": return { operations };

@@ -48,6 +48,15 @@ export const OPS = Object.freeze({
     units: 0,
     tokens: 0,
   },
+  "mysql.queue_summary": {
+    service: "mysql",
+    method: "SELECT",
+    destination: "local MySQL socket",
+    endpoint: "envshield_waiting (queued_at)",
+    key: "MYSQL_QUEUE_DSN",
+    units: 0,
+    tokens: 0,
+  },
 });
 export const known = (op) => Object.hasOwn(OPS, op);
 export function operationKeys(op) {
@@ -55,7 +64,7 @@ export function operationKeys(op) {
   return spec?.key ? [spec.key, ...(spec.additionalKeys ?? [])] : [];
 }
 export function suggestedOperations(has) {
-  return ["github.identity", "razorpay.status"]
+  return ["github.identity", "razorpay.status", "mysql.queue_summary"]
     .filter(op => operationKeys(op).every(has));
 }
 export const defaults = () => ({
@@ -144,7 +153,7 @@ export function validateArgs(op, a) {
     return keys(a, ["id"]) && typeof a.id === "string" && new RegExp(paymentIdPattern).test(a.id);
   if (op === "payments.status") return keys(a, ["id"]) && integer(a.id, 1, 3);
   if (op === "orders.list") return keys(a, ["limit"]) && integer(a.limit, 1, 5);
-  return (op === "github.identity" || op === "github.rate_limit") && keys(a, []);
+  return ["github.identity", "github.rate_limit", "mysql.queue_summary"].includes(op) && keys(a, []);
 }
 export const digest = (m) => hash(JSON.stringify(m));
 export function assess(m, agent, op) {

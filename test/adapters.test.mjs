@@ -9,6 +9,7 @@ import { dispatch } from "../src/broker.mjs";
 import { validate } from "../src/policy.mjs";
 import { projectResponse } from "../src/gateway.mjs";
 import { infer } from "../src/server.mjs";
+import { queueCredentials, queueResult, queueSummary } from "../src/mysql.mjs";
 
 function setup(t, dotenv) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "es-adapters-"));
@@ -66,4 +67,31 @@ test("payment projection binds the exact ID and status and removes customer data
   assert.deepEqual(projectResponse("razorpay.status", data, id), { status: "authorized" });
   for (const extra of [{ id: "pay_SomethingElse" }, { entity: "refund" }, { status: "other" }])
     assert.throws(() => projectResponse("razorpay.status", { ...data, ...extra }, id), /upstream_schema/);
+});
+
+test("the queue tool rejects host overrides, raw SQL and unexpected output", async t => {
+  const dsn = "mysql://reader:demo%40fixture@localhost/queuelite";
+  const { store, policy } = setup(t, "MYSQL_QUEUE_DSN=" + dsn);
+  assert.deepEqual(policy.agents["developer-agent"], ["mysql.queue_summary"]);
+  assert.deepEqual(queueCredentials(dsn), {
+    user: "reader", password: "demo@fixture", database: "queuelite",
+  });
+  for (const invalid of [dsn + "?port=3306", dsn.replace("reader", "root"),
+    dsn.replace("localhost", "remote.example"), dsn.replace("%40", "%00")])
+    assert.throws(() => queueCredentials(invalid), /invalid_mysql_binding/);
+  await assert.rejects(queueSummary(Buffer.from(dsn), ""), /mysql_socket_required/);
+  const { bearer } = store.grant("app", "developer-agent", { cap: 1 });
+  let called = false;
+  const result = { waitingCount: 2, averageWaitMinutes: 10 };
+  const run = args => dispatch(store, bearer, { tool: "mysql_queue_summary", args },
+    { perform: async () => { called = true; return result; } });
+  for (const args of [{ sql: "unused" }, { table: "other" }, { host: "elsewhere" }])
+    await assert.rejects(run(args), /invalid_arguments/);
+  assert.equal(called, false);
+  assert.deepEqual(await run({}), result);
+  await assert.rejects(run({}), /session_quota/);
+  for (const extra of [{ waitingCount: -1 }, { patient: "private" },
+    { waitingCount: 0 }, { averageWaitMinutes: 1.1 }])
+    assert.throws(() => queueResult({ ...result, ...extra }), /invalid_queue_summary/);
+  assert(!JSON.stringify(store.audit()).includes(dsn));
 });

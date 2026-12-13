@@ -15,6 +15,24 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  mysql:
+    name: Read-only MySQL queue summary
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '26.x'
+          package-manager-cache: false
+      - name: Check the aggregate and view-only access on a private socket
+        run: |
+          mysqld --no-defaults --version
+          npm install --ignore-scripts --no-save --no-package-lock --no-audit --no-fund mysql2@3.26.6
+          npm run test:mysql
+
   retention:
     name: Checkpoint custody across two Linux accounts
     runs-on: ubuntu-24.04

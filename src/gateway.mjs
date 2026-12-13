@@ -9,6 +9,7 @@ import { Resolver } from "node:dns/promises";
 import { BlockList, isIPv4 } from "node:net";
 import { ensure, Fault, integer } from "./common.mjs";
 import { OPS, razorpayStates, validateArgs } from "./policy.mjs";
+import { queueSummary } from "./mysql.mjs";
 
 export function ordersFile(store, project) {
   return path.join(store.home, project + ".orders.db");
@@ -249,6 +250,7 @@ export async function execute(store, s, op, args) {
   try {
     if (op === "github.identity") return await githubIdentity(value);
     if (op === "github.rate_limit") return await githubRateLimit(value);
+    if (op === "mysql.queue_summary") return await queueSummary(value);
     if (op === "razorpay.status") {
       const key = store.secret(s.project, "RAZORPAY_KEY_ID").value;
       try { return await razorpayStatus(key, value, args.id); }

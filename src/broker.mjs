@@ -27,6 +27,7 @@ export const toolsList = [
   ],
   ["github_identity", "Get the authenticated GitHub account type.", {}],
   ["github_rate_limit", "Check the remaining GitHub core REST quota.", {}],
+  ["mysql_queue_summary", "Count waiting entries and average elapsed wait in minutes.", {}],
   ["razorpay_payment_status", "Read the status of one Razorpay payment.",
     { id: { type: "string", pattern: paymentIdPattern } }],
 ].map(([name, description, properties]) => ({
@@ -44,6 +45,7 @@ export const opTool = {
   list_orders: "orders.list",
   github_identity: "github.identity",
   github_rate_limit: "github.rate_limit",
+  mysql_queue_summary: "mysql.queue_summary",
   razorpay_payment_status: "razorpay.status",
 };
 const toolOp = Object.fromEntries(

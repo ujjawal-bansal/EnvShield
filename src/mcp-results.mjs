@@ -25,6 +25,7 @@ export const outputSchemas = {
   github_identity: object({ accountType: { type: "string", enum: ["User", "Organization", "Bot"] } }),
   github_rate_limit: object({ limit: count, remaining: count, resetAt: count }),
   razorpay_payment_status: object({ status: { type: "string", enum: razorpayStates } }),
+  mysql_queue_summary: object({ waitingCount: count, averageWaitMinutes: count }),
 };
 
 // Check only the closed shapes above. Never interpret schemas supplied by a client.

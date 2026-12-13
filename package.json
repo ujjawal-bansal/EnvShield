@@ -12,6 +12,12 @@
   "engines": {
     "node": ">=24.10.0"
   },
+  "peerDependencies": {
+    "mysql2": "3.26.6"
+  },
+  "peerDependenciesMeta": {
+    "mysql2": { "optional": true }
+  },
   "bin": {
     "envshield": "bin/envshield.mjs"
   },
@@ -26,6 +32,7 @@
     "bench": "node scripts/bench.mjs",
     "test:mcp-clients": "node --test integration/mcp-sdk.test.mjs",
     "test:host": "node --test integration/host.test.mjs integration/package.test.mjs",
+    "test:mysql": "node --test integration/mysql.test.mjs",
     "test:container": "node --test integration/container.test.mjs"
   }
 }

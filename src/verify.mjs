@@ -188,6 +188,7 @@ export async function verify() {
             "github_rate_limit",
             "list_orders",
             "list_references",
+            "mysql_queue_summary",
             "payment_status",
             "razorpay_payment_status",
             "session_status",
