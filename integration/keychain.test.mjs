@@ -61,6 +61,9 @@ test("native macOS Keychain enrollment, restart and disaster recovery", (t) => {
   const preview = run("restore-state", image, "--recovery-key", input, "--checkpoint-log", log);
   assert(!preview.restored && preview.checkpointVerified);
   fs.unlinkSync(input);
+  const rehearsal = run("check-recovery", image, "--recovery-keychain", name,
+    "--home", home, "--checkpoint-log", log, "--local-only");
+  assert(rehearsal.brokerDataMatched && rehearsal.rehearsalLocked && !rehearsal.restored);
   const restore = ["--recovery-keychain", name, "--apply"];
   assert(run("restore-state", image, "--home", copy, "--checkpoint-log", log, ...restore).locked);
   assert(run("doctor", "--home", copy, "--keychain", name).auditIntegrity);

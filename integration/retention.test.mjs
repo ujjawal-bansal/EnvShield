@@ -59,14 +59,23 @@ test("separate custody detects rollback of both broker files and survives recove
   const archive = base + "/old.vault", fresh = base + "/fresh.vault";
   const key = base + "/state.keys/master.key";
   cli(["backup-state", archive]);
+  const rehearse = (file, failure) =>
+    cli(["check-recovery", file, "--recovery-key", key], failure);
+  assert.equal(JSON.parse(rehearse(archive)).scope, "separate-account");
   cli(["lockdown"]);
   assert.deepEqual(inspect(), { throughEvent: 3, currentEvent: 3, retainedThroughEvent: 2 });
+  assert.equal(JSON.parse(cli(["backup-state", fresh])).retainedThroughEvent, 2);
+  rehearse(fresh, /retained_checkpoint_behind/);
   const second = cli(["export-checkpoint"]);
   assert.deepEqual(JSON.parse(keep(second)), { event: 3, added: true });
   keep(first, /retained_checkpoint_regressed/);
   keep(second.replace(/"tag":"./, (s) => s.slice(0, -1) + (s.endsWith("0") ? "1" : "0")), /retained_event_conflict/);
   assert.equal(JSON.parse(cli(["snapshot"])).checkpointLog.retainedThroughEvent, 3);
-  assert.equal(JSON.parse(cli(["backup-state", fresh])).retainedThroughEvent, 3);
+  const report = JSON.parse(rehearse(fresh));
+  assert.equal(report.retainedThroughEvent, 3);
+  assert(report.brokerDataMatched && report.rehearsalLocked &&
+    report.inheritedSessionsRevoked && report.workspacePathsCleared && !report.restored);
+  console.log("Recovery rehearsal refused lagging custody and passed after capture.");
   const restore = ["--recovery-key", key, "--apply", "--home", base + "/restored"];
   assert.equal(JSON.parse(cli(["restore-state", fresh, ...restore])).locked, true);
 
@@ -78,6 +87,7 @@ test("separate custody detects rollback of both broker files and survives recove
     fs.copyFileSync("/drill/broker/old.jsonl", "/drill/broker/local.jsonl");
   `);
   cli(["dashboard", "--port", "0"], /checkpoint_history_mismatch/);
+  rehearse(archive, /checkpoint_history_mismatch/);
   cli(["restore-state", archive, "--recovery-key", key, "--apply", "--home", base + "/stale"],
     /checkpoint_history_mismatch/);
   script(broker, `
