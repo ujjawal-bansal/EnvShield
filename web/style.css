@@ -371,7 +371,8 @@ footer span {
 .panel {
   padding: 20px;
 }
-.panel + .panel.single {
+.panel + .panel.single,
+.sections + .panel {
   margin-top: 14px;
 }
 .panel h2,
