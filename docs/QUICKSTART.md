@@ -2,24 +2,35 @@
 
 This example gives a backend or coding assistant the number of people currently waiting and their average elapsed wait. It uses a fixed MySQL view. You can also grant a separate read-only Razorpay status check.
 
-## 1. Install the local build
+## 1. Install from GitHub or a local build
 
-Use Node.js 24.10 or later. In a trusted EnvShield checkout, build the tarball. If you already have the tarball, skip the build.
+Use Node.js 24.10 or later. In a fresh backend project, you can install the public GitHub source archive by its full commit ID. No registry account is required. Keep the resulting package-lock.json so subsequent installs can verify the same archive.
+
+```sh
+npm install --ignore-scripts --save-exact "https://codeload.github.com/ujjawal-bansal/EnvShield/tar.gz/bc72598e77010e72beb0d67992e36365b9799623"
+```
+
+For a local installation instead, build the smaller distribution tarball in a trusted EnvShield checkout. If you already have the tarball, skip the build.
 
 ```sh
 mkdir -p build
 npm pack --ignore-scripts --pack-destination build
 ```
 
-In your backend directory, install that file using its full path. Use a sandbox project with synthetic credentials for a first run. Keep the trusted broker installation and state outside any agent-writable tree.
+Install that file by its full path in your backend directory.
 
 ```sh
 npm install --ignore-scripts /absolute/path/to/envshield-local-0.3.0.tgz
+```
+
+After either installation, start in a sandbox project with synthetic credentials. Keep the trusted broker installation and state outside any agent-writable tree.
+
+```sh
 npx --no-install envshield init --project queuelite
 npx --no-install envshield protect --project queuelite
 ```
 
-The package is named `envshield-local`. Its command is `envshield`. This is a local install. A package with a similar registry name may belong to someone else. The final command previews the current directory without importing values. In a folder named QueueLite with a package.json, you can omit `--project queuelite` for init and protect.
+The package is named `envshield-local`. Its command is `envshield`. A package with a similar registry name may belong to someone else. The final command previews the current directory without importing values. In a folder named QueueLite with a package.json, you can omit `--project queuelite` for init and protect.
 
 For real workloads, run the CLI from a separate, trusted installation. Use its absolute executable path with the full app directory as the argument to `protect`. Run only the scoped client in an agent account. An agent with the broker owner's system privileges can access the owner's files.
 

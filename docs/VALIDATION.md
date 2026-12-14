@@ -18,6 +18,17 @@ Each push to `main` and each pull request targeting `main` runs the regression s
 | Ubuntu, Docker | Built the demo image and completed the payment and order operations over the container relay. This exercises the functional path. Runtime isolation still needs review on the deployment host. |
 | [Live GitHub quota](https://github.com/ujjawal-bansal/EnvShield/actions/runs/49024959515/job/150795217134) | The broker used the temporary Actions token in a disposable store. The CLI ran with an empty environment and a one-request grant. It received only `limit`, `remaining` and `resetAt`. The test verified the audit chain, one completed operation, quota exhaustion and revocation. |
 
+## Checks on 14 December 2026
+
+[All seven CI jobs passed](https://github.com/ujjawal-bansal/EnvShield/actions/runs/49235206088) for `bc72598`. The following checks used synthetic data.
+
+| Procedure | Observed outcome |
+|---|---|
+| Mac regression and host suites | All 68 regression tests and four host tests passed. The independent Python implementation recomputed the checkpoint tag used by the paper code. |
+| GitHub installation | A fresh project installed the public source archive by full commit ID. A second directory used the lockfile for an offline install. The SDK loaded, both demo calls completed, an out-of-policy call was blocked, 28 verification checks passed and the installed CLI verified its own new receipt. |
+| Manual checkpoint check | The saved Mac demo verified event 19 with a hidden prompt. Its log was unchanged. A separate fixture rejected rollback of both local files, a different history at the same sequence number and another store. A paper copy still requires independent custody. |
+| Local recovery | A temporary restore of the 12 December snapshot matched the broker at event 19 and opened locked with inherited sessions revoked. The running store was left unchanged. |
+
 ## Local checks on 12–13 December 2026
 
 These checks used synthetic data on macOS arm64 with Node 26.13.1. The live dashboard ran on loopback with its own private demo store.

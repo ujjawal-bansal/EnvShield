@@ -8,7 +8,14 @@ The local demonstration costs **₹0**, works offline after Node is installed an
 
 ## Use EnvShield 0.3.0 in an existing project
 
-The [QueueLite setup guide](docs/QUICKSTART.md) covers local npm installation, preview, policy approval and a scoped backend client. Install `envshield-local-0.3.0.tgz` by path. To build and test a candidate from a trusted Git checkout, run [npm run release:check](docs/SECURITY-REVIEW.md#prepare-a-review-copy). It keeps the checkout private and publishes nothing.
+Install this [tested revision](https://github.com/ujjawal-bansal/EnvShield/commit/bc72598e77010e72beb0d67992e36365b9799623) from GitHub in a fresh Node.js project. This uses a specific commit and works without an npm account.
+
+```sh
+npm install --ignore-scripts --save-exact "https://codeload.github.com/ujjawal-bansal/EnvShield/tar.gz/bc72598e77010e72beb0d67992e36365b9799623"
+npx --no-install envshield help
+```
+
+The [QueueLite setup guide](docs/QUICKSTART.md) covers local tarball installation, preview, policy approval and a scoped backend client. To build and test a candidate from a trusted Git checkout, run [npm run release:check](docs/SECURITY-REVIEW.md#prepare-a-review-copy). It keeps the checkout's private flag intact and publishes nothing.
 
 In a test app with package.json, `npx --no-install envshield init` creates a project named for the folder. Run `npx --no-install envshield protect` to preview the current directory. Review before adding `--apply`. Your backend must call a supported operation. Existing database drivers cannot authenticate with reference strings.
 
