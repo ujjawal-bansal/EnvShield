@@ -5,6 +5,7 @@ node_modules/
 .envshield-state/
 *.session
 *.ticket
+*.receipt
 *.vault
 *.checkpoints.jsonl
 *.db

@@ -117,6 +117,15 @@ class AuditFormat(unittest.TestCase):
             self.assertEqual(checkpoint["event"], head)
             self.assertEqual(checkpoint["signature"], signatures[-1])
             check_tag(checkpoint["tag"], encoded(["checkpoint-v1", store, head, signatures[-1]]))
+            receipt = root / "paper.receipt"
+            subprocess.run(
+                [node, ROOT / "bin/envshield.mjs", "checkpoint-receipt", "--out", receipt],
+                cwd=tmp, env=env, check=True, timeout=15, capture_output=True,
+            )
+            code = receipt.read_text().strip().split("-")
+            self.assertEqual(code[:2], ["ES1", str(head)])
+            self.assertTrue(hmac.compare_digest("".join(code[2:]), checkpoint["tag"]))
+            self.assertEqual(run("check-receipt", "--input", receipt)["throughEvent"], head)
             for file in [database, log, point]:
                 data = file.read_bytes()
                 self.assertFalse(master in data or bearer in data, "raw credential in fixture output")

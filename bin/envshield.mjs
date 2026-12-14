@@ -37,6 +37,7 @@ import { seedOrders } from "../src/gateway.mjs";
 
 import { CheckpointLog, initCheckpointLog } from "../src/checkpoint-log.mjs";
 import { writeCheckpoint, checkCheckpoint, signedCheckpoint } from "../src/checkpoint.mjs";
+import { issueReceipt, readReceipt, checkReceipt } from "./receipt.mjs";
 import { upgradeCopy } from "../src/upgrade.mjs";
 import { backupState, restoreState } from "../src/state-backup.mjs";
 
@@ -59,6 +60,8 @@ Projects & vault
   disable | enable NAME        Switch reference use
   delete NAME --confirm        Delete a stored reference
   checkpoint FILE              Write a signed audit checkpoint to separate storage
+  checkpoint-receipt           Print a private offline code or save a new --out FILE
+  check-receipt                Check a code from a hidden prompt or private --input FILE
   export-checkpoint            Pipe one signed record to a trusted custodian
   check-retention              Require current local and separately retained checkpoints
   check-checkpoint FILE        Validate the recorded audit prefix
@@ -208,6 +211,32 @@ async function main() {
   ensure(checkpoint !== "", "checkpoint_path_required");
   ensure(checkpointLog !== "", "checkpoint_log_path_required");
   ensure(!(checkpoint && checkpointLog), "conflicting_checkpoint_sources");
+  if (cmd === "checkpoint-receipt" || cmd === "check-receipt") {
+    const issuing = cmd === "checkpoint-receipt";
+    ensure(pos.length === 1 && Object.keys(o).every(k =>
+      ["home", "key-file", "keychain", "checkpoint", "checkpoint-log", "retained-dir",
+        issuing ? "out" : "input"].includes(k)), "invalid_receipt_options");
+    ensure(fs.statSync(path.join(home, "state.db")).size > 0, "existing_store_required");
+    const input = issuing ? undefined : await readReceipt(o.input);
+    // Do not advance either checkpoint when looking for evidence of a rollback.
+    const source = new Store(home, { keyFile, keychain });
+    try {
+      const log = checkpointLog && new CheckpointLog(source, checkpointLog, retainedDir);
+      const point = issuing ? signedCheckpoint(source) : input;
+      const result = source.transaction(() => {
+        ensure(source.verifyAudit(), "audit_integrity_failed");
+        if (checkpoint) checkCheckpoint(source, checkpoint);
+        if (log) {
+          const status = log.sync(false);
+          ensure(status.throughEvent === status.currentEvent, "checkpoint_log_behind");
+        }
+        return checkReceipt(source, point);
+      });
+      if (!issuing) return emit(result);
+      ensure(result.laterEvents === 0, "checkpoint_changed_retry");
+      return issueReceipt(point, o.out);
+    } finally { source.close(); }
+  }
   if (cmd === "check-retention") {
     ensure(pos.length === 1 && Object.keys(o).every(k =>
       ["home", "key-file", "keychain", "checkpoint-log", "retained-dir"].includes(k)),

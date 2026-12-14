@@ -26,7 +26,7 @@ test("an offline tarball supports init, preview, import and review in another pr
   assert(path.isAbsolute(archive));
   const files = execFileSync("tar", ["-tzf", archive], opts).trim().split("\n")
     .map(name => name.replace(/^package\//, ""));
-  assert(!files.some(f => /(^|\/)\.env|\.(key|node|db|vault|session|ticket|tgz)$|^build\//.test(f)));
+  assert(!files.some(f => /(^|\/)\.env|\.(key|node|db|vault|session|ticket|receipt|tgz)$|^build\//.test(f)));
   for (const f of ["src/001.sql", "web/app.js", "native/keychain.m", "examples/task.wasm", "src/sdk.d.ts",
     "scripts/pre-commit", "scripts/verify-razorpay.mjs"])
     assert(files.includes(f), f);
@@ -45,6 +45,9 @@ test("an offline tarball supports init, preview, import and review in another pr
   const contents = "GITHUB_TOKEN=dummy-install-fixture\n";
   fs.writeFileSync(dotenv, contents, { mode: 0o600 });
   assert.deepEqual(cli("init"), { project: "queuelite", revision: 0 });
+  const receipt = path.join(root, "init.receipt");
+  execFileSync("npx", ["--offline", "--no-install", "envshield", "checkpoint-receipt", "--out", receipt], opts);
+  assert.equal(cli("check-receipt", "--input", receipt).throughEvent, 0);
   const preview = cli("protect");
   assert.deepEqual(preview.references, ["envshield://queuelite/GITHUB_TOKEN"]);
   assert(!fs.existsSync(path.join(cwd, "envshield.json")));

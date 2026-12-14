@@ -73,6 +73,20 @@ ENVSHIELD_CHECKPOINT=/private/checkpoints/release-1.json ENVSHIELD_HOME=/path/to
 
 Create the checkpoint's parent directory first. Publish each revision under a new filename and retain the latest trusted copy outside the database tree. Set ENVSHIELD_CHECKPOINT in the trusted launcher. A missing, altered, foreign or unreached checkpoint blocks opening the broker through that launcher. This protects the recorded prefix. Rollback of changes after the most recent checkpoint remains possible. The operator must protect the checkpoint and its configuration from the same party able to restore the database.
 
+### Keep a checkpoint on paper
+
+For a manual check when a separate storage account is unavailable, run these commands from a trusted installation with the same home, key provider and checkpoint settings as the running broker. If you use the default Mac launcher, first set `ENVSHIELD_HOME="$HOME/.envshield-v2"` with `export`. Use your actual home for a custom launcher.
+
+1. Run `./bin/envshield.mjs checkpoint-receipt` in a private Terminal. Copy the entire ES1 line onto paper and add the date. Keep it away from the broker. Avoid screenshots, shell logs and chat.
+2. Run `./bin/envshield.mjs check-receipt` and retype the code at the hidden prompt. Use the newest independently kept code before trusting a recovered store.
+3. Read `throughEvent` and `laterEvents`. For example, a receipt for event 19 checked at event 21 authenticates the history through 19. The two later events are outside that receipt. Keep the earlier copy until the new one verifies.
+
+The code holds the event number and the full authentication tag of an existing v1 checkpoint. The verifier reconstructs its other fields from the verified database. It rejects a different history, an event that the database has not reached or a mistyped code. Stop and investigate any mismatch before continuing. The commands check configured checkpoints and refuse a lagging local log without advancing it.
+
+For a private transfer file use `checkpoint-receipt --out /private/path/demo.receipt` and `check-receipt --input /private/path/demo.receipt`. Use a new filename outside any project or synced folder. The input must be owner-only. A file kept alongside the broker can be rolled back with it.
+
+This manual check cannot replace a backup, a recovery key or continuous retention. It does not enforce startup policy or satisfy `check-retention`. A trusted installation and an independently kept latest code are required. Changes outside the signed audit history need the full recovery comparison.
+
 ### Automatic checkpoints
 
 Use this option to detect a database restored behind a retained audit event. Start with an existing, verified v2 store and a fresh log file. Keep the log on separately protected storage outside the database directory, the key directory and the agent checkout. The example uses a private local directory for a rehearsal. For deployment, arrange independent retention and protect the launcher configuration. The broker account can modify ordinary files it owns.

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added private paper checkpoint codes for manual rollback checks. The verifier accepts a hidden prompt or an owner-only file and reports how many later events are outside the saved prefix.
 - Added an offline release rehearsal, source archive and package checksums for reviewers. The installed CLI now includes its Git hook.
 - Added an interactive Test Mode check for one existing Razorpay payment and a checkpoint monitor that fails when separate retention is absent or behind.
 

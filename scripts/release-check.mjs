@@ -17,7 +17,7 @@ assert.equal(git("status", "--porcelain", "--untracked-files=no").length, 0,
 const files = git("ls-tree", "-r", "--name-only", "-z", commit).toString().split("\0").filter(Boolean);
 for (const name of files) {
   assert(name === ".env.example" ||
-    !/(^|\/)(\.env($|\.)|\.npmrc$|build\/|node_modules\/)|\.(key|ticket|session|db|vault|node|jsonl|tgz)$/.test(name),
+    !/(^|\/)(\.env($|\.)|\.npmrc$|build\/|node_modules\/)|\.(key|ticket|session|db|vault|receipt|node|jsonl|tgz)$/.test(name),
     "Remove private files and build artifacts from the commit before packaging");
 }
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "es-release-"));
